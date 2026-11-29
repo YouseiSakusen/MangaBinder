@@ -129,6 +129,18 @@ namespace MangaBinder.Bindings
 	}
 
 	/// <summary>
+	/// アーカイブキャッシュ（MaterialArchiveEntries）のエントリ種別を表す列挙型です。
+	/// </summary>
+	public enum ArchiveEntryType
+	{
+		/// <summary>通常のフォルダ。</summary>
+		Folder = 0,
+
+		/// <summary>アーカイブ内のアーカイブファイル（NestedArchive）。</summary>
+		NestedArchive = 1,
+	}
+
+	/// <summary>
 	/// 製本処理で画像を読み取る入力元の種別を表す列挙型です。
 	/// MaterialItemType は素材ツリー上のノード種別を表しますが、
 	/// 本enum は実際の入力元（素材またはWorkFolder）の種別を表します。

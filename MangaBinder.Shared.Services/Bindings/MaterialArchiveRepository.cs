@@ -76,6 +76,9 @@ public class MaterialArchiveRepository
 
 		/// <summary>画像ファイルの合計サイズ（バイト）。</summary>
 		public long TotalImageBytes { get; init; }
+
+		/// <summary>エントリ種別（0:フォルダ、1:NestedArchive）。</summary>
+		public int EntryType { get; init; }
 	}
 
 	/// <summary>
@@ -112,6 +115,7 @@ public class MaterialArchiveRepository
 		entriesSql.AppendLine(" 	, SelectionDisabledReason ");
 		entriesSql.AppendLine(" 	, HasArchiveFile ");
 		entriesSql.AppendLine(" 	, TotalImageBytes ");
+		entriesSql.AppendLine(" 	, EntryType ");
 		entriesSql.AppendLine(" FROM ");
 		entriesSql.AppendLine(" 	MaterialArchiveEntries ");
 		entriesSql.AppendLine(" WHERE ");
@@ -141,6 +145,7 @@ public class MaterialArchiveRepository
 				SelectionDisabledReason = e.SelectionDisabledReason ?? string.Empty,
 				HasArchiveFile = e.HasArchiveFile != 0,
 				TotalImageBytes = e.TotalImageBytes,
+				EntryType = (ArchiveEntryType)e.EntryType,
 			}).ToList();
 
 			var cacheInfo = new ArchiveCacheInfo
@@ -215,8 +220,9 @@ public class MaterialArchiveRepository
 				},
 				transaction);
 
-			// MaterialArchiveEntries にINSERT（フォルダエントリのみ）
+			// MaterialArchiveEntries にINSERT（フォルダエントリ + NestedArchive エントリ）
 			await this.insertEntriesAsync(connection, transaction, materialArchiveId, archiveFile.Folders, cancellationToken);
+			await this.insertNestedArchiveEntriesAsync(connection, transaction, materialArchiveId, archiveFile.NestedArchives, cancellationToken);
 
 			transaction.Commit();
 		}
@@ -320,6 +326,7 @@ public class MaterialArchiveRepository
 		insertEntrySql.AppendLine(" 	, SelectionDisabledReason ");
 		insertEntrySql.AppendLine(" 	, HasArchiveFile ");
 		insertEntrySql.AppendLine(" 	, TotalImageBytes ");
+		insertEntrySql.AppendLine(" 	, EntryType ");
 		insertEntrySql.AppendLine(" ) VALUES ( ");
 		insertEntrySql.AppendLine(" 	  :MaterialArchiveId ");
 		insertEntrySql.AppendLine(" 	, :EntryPath ");
@@ -329,6 +336,7 @@ public class MaterialArchiveRepository
 		insertEntrySql.AppendLine(" 	, :SelectionDisabledReason ");
 		insertEntrySql.AppendLine(" 	, :HasArchiveFile ");
 		insertEntrySql.AppendLine(" 	, :TotalImageBytes ");
+		insertEntrySql.AppendLine(" 	, :EntryType ");
 		insertEntrySql.AppendLine(" ); ");
 
 		foreach (var folder in folders)
@@ -347,11 +355,66 @@ public class MaterialArchiveRepository
 					SelectionDisabledReason = string.IsNullOrEmpty(folder.SelectionDisabledReason) ? null : folder.SelectionDisabledReason,
 					HasArchiveFile = folder.HasArchiveFile ? 1 : 0,
 					TotalImageBytes = folder.TotalImageBytes,
+					EntryType = (int)ArchiveEntryType.Folder,
 				},
 				transaction);
 
 			// 再帰的に子エントリをINSERT
 			await this.insertEntriesAsync(connection, transaction, materialArchiveId, folder.Children, cancellationToken);
+		}
+	}
+
+	/// <summary>
+	/// NestedArchive エントリをINSERTします。
+	/// ファイルとして記録するだけで、選択不可・統計値は 0 とします。
+	/// </summary>
+	private async ValueTask insertNestedArchiveEntriesAsync(
+		SQLiteConnection connection,
+		SQLiteTransaction transaction,
+		long materialArchiveId,
+		List<NestedArchiveItem> nestedArchives,
+		CancellationToken cancellationToken)
+	{
+		if (nestedArchives.Count == 0)
+			return;
+
+		var insertEntrySql = new StringBuilder();
+		insertEntrySql.AppendLine(" INSERT INTO MaterialArchiveEntries ( ");
+		insertEntrySql.AppendLine(" 	  MaterialArchiveId ");
+		insertEntrySql.AppendLine(" 	, EntryPath ");
+		insertEntrySql.AppendLine(" 	, ParentEntryPath ");
+		insertEntrySql.AppendLine(" 	, FileCount ");
+		insertEntrySql.AppendLine(" 	, IsSelectable ");
+		insertEntrySql.AppendLine(" 	, SelectionDisabledReason ");
+		insertEntrySql.AppendLine(" 	, HasArchiveFile ");
+		insertEntrySql.AppendLine(" 	, TotalImageBytes ");
+		insertEntrySql.AppendLine(" 	, EntryType ");
+		insertEntrySql.AppendLine(" ) VALUES ( ");
+		insertEntrySql.AppendLine(" 	  :MaterialArchiveId ");
+		insertEntrySql.AppendLine(" 	, :EntryPath ");
+		insertEntrySql.AppendLine(" 	, :ParentEntryPath ");
+		insertEntrySql.AppendLine(" 	, 0 ");
+		insertEntrySql.AppendLine(" 	, 0 ");
+		insertEntrySql.AppendLine(" 	, NULL ");
+		insertEntrySql.AppendLine(" 	, 0 ");
+		insertEntrySql.AppendLine(" 	, 0 ");
+		insertEntrySql.AppendLine(" 	, :EntryType ");
+		insertEntrySql.AppendLine(" ); ");
+
+		foreach (var nestedArchive in nestedArchives)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+
+			await connection.ExecuteAsync(
+				insertEntrySql.ToString(),
+				new
+				{
+					MaterialArchiveId = materialArchiveId,
+					EntryPath = nestedArchive.EntryPath,
+					ParentEntryPath = nestedArchive.ParentEntryPath == string.Empty ? null : nestedArchive.ParentEntryPath,
+					EntryType = (int)ArchiveEntryType.NestedArchive,
+				},
+				transaction);
 		}
 	}
 
@@ -431,5 +494,8 @@ public class MaterialArchiveRepository
 
 		/// <summary>このエントリ配下の画像ファイルの合計サイズ（バイト）。</summary>
 		public long TotalImageBytes { get; set; }
+
+		/// <summary>エントリ種別。</summary>
+		public ArchiveEntryType EntryType { get; set; } = ArchiveEntryType.Folder;
 	}
 }

@@ -51,6 +51,7 @@ public class MaterialArchiveExtractor
 		var fileInfo = new FileInfo(archivePath);
 		bool isNestedArchive = false;
 		var folders = new List<ArchiveFolderItem>();
+		var nestedArchives = new List<NestedArchiveItem>();
 
 		try
 		{
@@ -59,7 +60,7 @@ public class MaterialArchiveExtractor
 			var entries = archive.Entries.ToList();
 
 			// 単一走査で NestedArchive 判定 + フォルダ統計を集計
-			var folderStats = this.computeFolderStats(entries, out isNestedArchive);
+			var folderStats = this.computeFolderStats(entries, nestedArchives, out isNestedArchive);
 
 			// ツリー構造を構築
 			this.buildArchiveTree(folders, entries, folderStats, cancellationToken);
@@ -83,14 +84,20 @@ public class MaterialArchiveExtractor
 			result.Folders.Add(folder);
 		}
 
+		result.NestedArchives.AddRange(nestedArchives);
+
 		return result;
 	}
 
 	/// <summary>
 	/// 全エントリを1回走査して、フォルダごとの統計情報と NestedArchive 判定を実施します。
 	/// ファイルは直接の親フォルダのみに統計を加算します。
+	/// 検出した NestedArchive のパス情報は nestedArchives に追加します。
 	/// </summary>
-	private Dictionary<string, FolderStats> computeFolderStats(List<IArchiveEntry> entries, out bool isNestedArchive)
+	private Dictionary<string, FolderStats> computeFolderStats(
+		List<IArchiveEntry> entries,
+		List<NestedArchiveItem> nestedArchives,
+		out bool isNestedArchive)
 	{
 		var stats = new Dictionary<string, FolderStats>(StringComparer.OrdinalIgnoreCase);
 		isNestedArchive = false;
@@ -112,6 +119,16 @@ public class MaterialArchiveExtractor
 
 			// ファイルの直接の親フォルダパスを取得
 			var lastSlashIndex = key.LastIndexOf('/');
+
+			if (isArchive)
+			{
+				nestedArchives.Add(new NestedArchiveItem
+				{
+					EntryPath = key,
+					ParentEntryPath = lastSlashIndex > 0 ? key.Substring(0, lastSlashIndex) : string.Empty,
+				});
+			}
+
 			if (lastSlashIndex > 0)
 			{
 				// 親フォルダが存在する場合のみ統計を更新

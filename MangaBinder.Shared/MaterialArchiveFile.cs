@@ -31,5 +31,10 @@ public class MaterialArchiveFile
 	/// </summary>
 	public bool IsNestedArchive { get; init; }
 
+	/// <summary>
+	/// アーカイブ内で検出した NestedArchive（アーカイブ内のアーカイブファイル）の一覧を取得します。
+	/// </summary>
+	public List<NestedArchiveItem> NestedArchives { get; } = [];
+
 	// TODO: 将来的に素材ツリー情報を保持する予定です。
 }

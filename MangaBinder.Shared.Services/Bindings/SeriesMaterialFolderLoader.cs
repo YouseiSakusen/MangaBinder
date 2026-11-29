@@ -282,9 +282,14 @@ public class SeriesMaterialFolderLoader
 		string archivePath,
 		CancellationToken cancellationToken)
 	{
+		// 素材ツリーへの NestedArchive 表示は未対応のため、フォルダエントリのみを復元対象とする
+		var folderEntries = cacheInfo.Entries
+			.Where(e => e.EntryType == ArchiveEntryType.Folder)
+			.ToList();
+
 		// EntryPath が null/empty のルートエントリは存在しないので、
-		// cacheInfo.Entries から直接、ParentEntryPath が null のものをルートとして扱う
-		var rootEntries = cacheInfo.Entries
+		// folderEntries から直接、ParentEntryPath が null のものをルートとして扱う
+		var rootEntries = folderEntries
 			.Where(e => string.IsNullOrEmpty(e.ParentEntryPath))
 			.OrderBy(e => e.EntryPath)
 			.ToList();
@@ -293,7 +298,7 @@ public class SeriesMaterialFolderLoader
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			var materialItem = this.restoreArchiveEntryToMaterialItem(entry, cacheInfo.Entries, archivePath);
+			var materialItem = this.restoreArchiveEntryToMaterialItem(entry, folderEntries, archivePath);
 			archiveItem.Children.Add(materialItem);
 		}
 
