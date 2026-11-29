@@ -9,6 +9,7 @@
     <TextBox
         Style="{x:Null}"
         Background="Transparent"
+        Foreground="{Binding ElementName=root, Path=Foreground}"
         BorderThickness="0"
         BorderBrush="Transparent"
         Padding="0"

@@ -39,6 +39,7 @@
 		<!-- TreeViewItem に IsExpanded をバインドするスタイル、行間を適度に広げる -->
 		<Style TargetType="TreeViewItem">
 			<Setter Property="IsExpanded" Value="{Binding IsExpanded.Value, Mode=TwoWay}" />
+			<Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
 			<Setter Property="Padding" Value="4,3" />
 			<Setter Property="MinHeight" Value="26" />
 			<Setter Property="Margin" Value="0,0,0,2" />
@@ -94,8 +95,8 @@
 					<!-- 展開に使用した素材のオーバーレイ（素材アイコンの右下） -->
 					<ui:SymbolIcon
 						Symbol="LinkSquare12"
+						FontSize="11"
 						Filled="True"
-						FontSize="10"
 						Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
 						ToolTip="展開元の素材"
 						HorizontalAlignment="Right"
