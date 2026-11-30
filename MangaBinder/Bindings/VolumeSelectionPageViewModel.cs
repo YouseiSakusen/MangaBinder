@@ -10,6 +10,7 @@ using System.IO;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 using HalationGhost.Wpf.Ui;
+using HalationGhost.Wpf.Ui.Shell;
 
 namespace MangaBinder.Bindings;
 
@@ -52,6 +53,9 @@ public class VolumeSelectionPageViewModel : BindingPageViewModelBase, IDataIniti
 
     /// <summary>次工程へ進めるかどうかを取得します。</summary>
     public IReadOnlyBindableReactiveProperty<bool> CanGoNext => this.bindingStore.CanGoNext;
+
+    /// <summary>素材に NestedArchive（アーカイブ内のアーカイブ）が含まれているかどうかを取得します。</summary>
+    public IReadOnlyBindableReactiveProperty<bool> HasNestedArchive => this.bindingStore.HasNestedArchive;
 
     /// <summary>巻フォルダ名の桁数を取得します（1, 2, 3 など）。</summary>
     public BindableReactiveProperty<int> VolumeFolderDigits => this.bindingStore.VolumeFolderDigits;
@@ -120,6 +124,7 @@ public class VolumeSelectionPageViewModel : BindingPageViewModelBase, IDataIniti
     /// <param name="snackbarService">スナックバーサービス。</param>
     /// <param name="thumbnailImageLoader">サムネイル画像ローダー。</param>
     /// <param name="loadingService">ローディングサービス。</param>
+    /// <param name="shellIconCache">Windows の関連付けアイコンのキャッシュ。</param>
     public VolumeSelectionPageViewModel(
         BindingStore bindingStore,
         IServiceScopeFactory serviceScopeFactory,
@@ -127,7 +132,8 @@ public class VolumeSelectionPageViewModel : BindingPageViewModelBase, IDataIniti
         IContentDialogService contentDialogService,
         ISnackbarService snackbarService,
         ThumbnailImageLoader thumbnailImageLoader,
-        LoadingService loadingService)
+        LoadingService loadingService,
+        ShellIconCache shellIconCache)
         : base(bindingStore, navigationService, thumbnailImageLoader)
     {
         this.serviceScopeFactory = serviceScopeFactory;
@@ -221,7 +227,7 @@ public class VolumeSelectionPageViewModel : BindingPageViewModelBase, IDataIniti
         // Reactive側の新素材ツリーを初期化
         // BindingStore.Materials から MaterialItemViewModel へ変換
         var materialItemsView = this.bindingStore.Materials
-            .CreateView(material => new MaterialItemViewModel(material));
+            .CreateView(material => new MaterialItemViewModel(material, shellIconCache));
 
         this.materialItemsView = materialItemsView;
 
@@ -502,23 +508,6 @@ public class VolumeSelectionPageViewModel : BindingPageViewModelBase, IDataIniti
     }
 
     /// <summary>
-    /// NestedArchive 警告メッセージを構築します。
-    /// ファイル名がある場合は名前を含め、ない場合は汎用メッセージを返します。
-    /// </summary>
-    private string buildNestedArchiveWarningMessage(IReadOnlyList<string> fileNames)
-    {
-        if (fileNames.Count == 0)
-        {
-            // ファイル名が取得できない場合は汎用メッセージ
-            return "圧縮ファイル内に圧縮ファイルが含まれているファイルが存在します。対象のファイルを手作業で解凍してください。";
-        }
-
-        // ファイル名を含めたメッセージを構築
-        var fileNameList = string.Join("\n", fileNames);
-        return $"以下の圧縮ファイル内に、圧縮ファイルが含まれています。\n\n{fileNameList}\n\n上記のファイルを手作業で展開してください。";
-    }
-
-    /// <summary>
     /// MaterialItems の ViewChanged イベント ハンドラ。
     /// ISynchronizedView での削除・置換・ソート時に MaterialItemViewModel を適切に Dispose する。
     /// </summary>
@@ -652,22 +641,6 @@ public class VolumeSelectionPageViewModel : BindingPageViewModelBase, IDataIniti
                     "素材フォルダが存在しません。",
                     ControlAppearance.Danger,
                     new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24 },
-                    TimeSpan.MaxValue);
-                return;
-            }
-
-            // NestedArchive 警告
-            if (result.HasNestedArchive)
-            {
-                // Snackbar の本文を組み立て
-                var snackbarBody = this.buildNestedArchiveWarningMessage(result.NestedArchiveFileNames);
-
-                // Snackbar で警告を表示
-                this.snackbarService.Show(
-                    "製本できない素材が含まれています",
-                    snackbarBody,
-                    ControlAppearance.Danger,
-                    new SymbolIcon { Symbol = SymbolRegular.Warning24 },
                     TimeSpan.MaxValue);
                 return;
             }

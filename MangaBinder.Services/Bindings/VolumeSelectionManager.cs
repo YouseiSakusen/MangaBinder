@@ -15,6 +15,7 @@ namespace MangaBinder.Bindings;
 public class VolumeSelectionManager
 {
 	private readonly BindingStore bindingStore;
+	private readonly MangaSeriesStore mangaSeriesStore;
 	private readonly SeriesMaterialFolderLoader materialFolderLoader;
 	private readonly AppSettings appSettings;
 	private readonly IServiceScopeFactory serviceScopeFactory;
@@ -25,11 +26,13 @@ public class VolumeSelectionManager
 	/// <see cref="VolumeSelectionManager"/> の新しいインスタンスを初期化します。
 	/// </summary>
 	/// <param name="bindingStore">製本工程の正本状態ストア。</param>
+	/// <param name="mangaSeriesStore">作品の正本状態ストア。素材再解析で作品情報が変化した場合の変更通知に使用します。</param>
 	/// <param name="materialFolderLoader">素材フォルダ解析サービス。</param>
 	/// <param name="appSettings">アプリケーション設定。</param>
 	/// <param name="serviceScopeFactory">選択解除時に BindingManager を取得するためのスコープファクトリー。</param>
 	public VolumeSelectionManager(
 		BindingStore bindingStore,
+		MangaSeriesStore mangaSeriesStore,
 		SeriesMaterialFolderLoader materialFolderLoader,
 		AppSettings appSettings,
 		IServiceScopeFactory serviceScopeFactory,
@@ -40,6 +43,7 @@ public class VolumeSelectionManager
 		this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
 		this.serviceScopeFactory = serviceScopeFactory ?? throw new ArgumentNullException(nameof(serviceScopeFactory));
 		this.bindingStore = bindingStore ?? throw new ArgumentNullException(nameof(bindingStore));
+		this.mangaSeriesStore = mangaSeriesStore ?? throw new ArgumentNullException(nameof(mangaSeriesStore));
 		this.materialFolderLoader = materialFolderLoader ?? throw new ArgumentNullException(nameof(materialFolderLoader));
 		this.appSettings = appSettings ?? throw new ArgumentNullException(nameof(appSettings));
 	}
@@ -74,7 +78,7 @@ public class VolumeSelectionManager
 			{
 				Status = MaterialFolderStatus.Success,
 				TargetPath = string.Empty,
-				HasNestedArchive = false,
+				HasNestedArchive = this.bindingStore.HasNestedArchive.Value,
 				NestedArchiveFileNames = [],
 			};
 		}
@@ -86,6 +90,9 @@ public class VolumeSelectionManager
 		this.initializeVolumeFolderDigits(bindingTarget.Series);
 
 		// ④ SeriesMaterialFolderLoader.GetMaterialsAsync() を呼び出す
+		// Loader は同一インスタンスの HasNestedArchive を更新するため、呼び出し前の値を保持する
+		var hadNestedArchive = bindingTarget.Series.HasNestedArchive;
+
 		var loaderResult = await this.materialFolderLoader.GetMaterialsAsync(
 			bindingTarget.Series,
 			cancellationToken);
@@ -101,6 +108,12 @@ public class VolumeSelectionManager
 				HasNestedArchive = loaderResult.HasNestedArchive,
 				NestedArchiveFileNames = loaderResult.NestedArchiveFileNames,
 			};
+		}
+
+		// DB 更新済みの HasNestedArchive が変化した場合のみ、共有 MangaSeriesNotifier へ1回通知する
+		if (hadNestedArchive != bindingTarget.Series.HasNestedArchive)
+		{
+			this.mangaSeriesStore.NotifySeriesChanged(bindingTarget.Series.SeriesId);
 		}
 
 		// ⑥ Success時は MaterialItemDto → MaterialItem へ再帰変換
@@ -129,6 +142,7 @@ public class VolumeSelectionManager
 			}
 
 			// ⑦ 巻選択の初期化が正常完了したことを記録
+			this.bindingStore.HasNestedArchive.Value = loaderResult.HasNestedArchive;
 			this.bindingStore.VolumeSelectionInitialized.Value = true;
 
 			return new VolumeSelectionInitializeResult
@@ -1137,6 +1151,7 @@ public class VolumeSelectionManager
 		var canEnableSelectionOverride =
 			dto.ItemType != MaterialItemType.Root
 			&& dto.ItemType != MaterialItemType.Archive
+			&& dto.ItemType != MaterialItemType.NestedArchive
 			&& !dto.IsSelectableByDefault;
 
 		// CanDeleteMaterial の判定

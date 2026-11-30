@@ -1,3 +1,6 @@
+using System.IO;
+using System.Windows.Media.Imaging;
+using HalationGhost.Wpf.Ui.Shell;
 using ObservableCollections;
 using R3;
 
@@ -63,12 +66,26 @@ public class MaterialItemViewModel : IDisposable
 	public ReactiveCommand EnableSelectionOverrideCommand { get; }
 
 	/// <summary>
+	/// NestedArchive の場合に表示する、Windows で関連付けされたファイルのアイコンを取得します。
+	/// NestedArchive 以外の場合は null です。
+	/// </summary>
+	public BitmapSource? ShellIcon { get; }
+
+	/// <summary>
 	/// <see cref="MaterialItemViewModel"/> の新しいインスタンスを初期化します。
 	/// </summary>
 	/// <param name="material">表示対象の素材。BindingStore.Materials 内に存在するインスタンスを指定してください。</param>
-	public MaterialItemViewModel(MaterialItem material)
+	/// <param name="shellIconCache">Windows の関連付けアイコンのキャッシュ。DI で取得した共有インスタンスを指定してください。</param>
+	public MaterialItemViewModel(MaterialItem material, ShellIconCache shellIconCache)
 	{
 		this.Material = material ?? throw new ArgumentNullException(nameof(material));
+		ArgumentNullException.ThrowIfNull(shellIconCache);
+
+		// NestedArchive の場合のみ、素材名の拡張子から関連付けアイコンを取得
+		if (this.Material.ItemType == MaterialItemType.NestedArchive)
+		{
+			this.ShellIcon = shellIconCache.GetIcon(Path.GetExtension(this.Material.Name));
+		}
 
 		// IsExpanded: UI状態、初期値は true（基本的に全展開で表示）
 		this.IsExpanded = new BindableReactiveProperty<bool>(true)
@@ -99,7 +116,7 @@ public class MaterialItemViewModel : IDisposable
 		// Children: Material.Children を MaterialItemViewModel へ変換
 		// CreateView で ISynchronizedView を生成し、ViewChanged で子ViewModel のライフサイクル管理
 		var childrenView = this.Material.Children
-			.CreateView(childMaterial => new MaterialItemViewModel(childMaterial));
+			.CreateView(childMaterial => new MaterialItemViewModel(childMaterial, shellIconCache));
 
 		this.childrenView = childrenView;
 

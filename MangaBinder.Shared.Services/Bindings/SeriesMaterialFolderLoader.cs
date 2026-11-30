@@ -244,19 +244,11 @@ public class SeriesMaterialFolderLoader
 			// キャッシュなし・不一致 → Archive を解析
 			var archiveFile = await this.archiveExtractor.ExtractAsync(archivePath, cancellationToken);
 
-			// ArchiveFolderItem ツリーを MaterialItem ツリーに変換
-			foreach (var folderItem in archiveFile.Folders)
-			{
-				var materialFolderItem = this.ConvertArchiveFolderToMaterialItem(folderItem, archivePath);
-				archiveItem.Children.Add(materialFolderItem);
-			}
-
-			// DBに保存
-			await this.archiveRepository.SaveArchiveAsync(seriesId, sourceId, archiveFile, cancellationToken);
-
-			// メモリ上の archiveCache を更新（再スキャン結果を即時反映）
+			// フォルダと NestedArchive をキャッシュエントリへ変換して結合（キャッシュ復元と同じ復元処理を使うため）
 			var entryCache = this.ConvertFoldersToEntryCacheInfos(archiveFile.Folders);
-			archiveCache[archivePath] = new MaterialArchiveRepository.ArchiveCacheInfo
+			entryCache.AddRange(this.ConvertNestedArchivesToEntryCacheInfos(archiveFile.NestedArchives));
+
+			var scannedCacheInfo = new MaterialArchiveRepository.ArchiveCacheInfo
 			{
 				MaterialArchiveId = cacheInfo?.MaterialArchiveId ?? 0,
 				ArchivePath = archiveFile.ArchivePath,
@@ -266,6 +258,15 @@ public class SeriesMaterialFolderLoader
 				HasArchiveFile = entryCache.Any(e => e.HasArchiveFile),
 				Entries = entryCache,
 			};
+
+			// メモリ上のキャッシュ情報から MaterialItem ツリーを復元
+			await this.restoreArchiveFromCacheAsync(archiveItem, scannedCacheInfo, archivePath, cancellationToken);
+
+			// DBに保存
+			await this.archiveRepository.SaveArchiveAsync(seriesId, sourceId, archiveFile, cancellationToken);
+
+			// メモリ上の archiveCache を更新（再スキャン結果を即時反映）
+			archiveCache[archivePath] = scannedCacheInfo;
 		}
 		catch
 		{
@@ -282,23 +283,20 @@ public class SeriesMaterialFolderLoader
 		string archivePath,
 		CancellationToken cancellationToken)
 	{
-		// 素材ツリーへの NestedArchive 表示は未対応のため、フォルダエントリのみを復元対象とする
-		var folderEntries = cacheInfo.Entries
-			.Where(e => e.EntryType == ArchiveEntryType.Folder)
-			.ToList();
+		// フォルダエントリと NestedArchive エントリの両方を復元対象とする
+		var allEntries = cacheInfo.Entries;
 
-		// EntryPath が null/empty のルートエントリは存在しないので、
-		// folderEntries から直接、ParentEntryPath が null のものをルートとして扱う
-		var rootEntries = folderEntries
+		// ParentEntryPath が null/空文字のエントリを外側アーカイブ直下として扱う
+		var rootEntries = allEntries
 			.Where(e => string.IsNullOrEmpty(e.ParentEntryPath))
-			.OrderBy(e => e.EntryPath)
+			.OrderBy(e => e.EntryPath, StringComparer.OrdinalIgnoreCase)
 			.ToList();
 
 		foreach (var entry in rootEntries)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			var materialItem = this.restoreArchiveEntryToMaterialItem(entry, folderEntries, archivePath);
+			var materialItem = this.restoreArchiveEntryToMaterialItem(entry, allEntries, archivePath);
 			archiveItem.Children.Add(materialItem);
 		}
 
@@ -315,6 +313,22 @@ public class SeriesMaterialFolderLoader
 	{
 		var displayName = GetArchiveEntryName(entry.EntryPath);
 
+		// NestedArchive はファイルなので、子を持たず選択不可のノードとして返す
+		if (entry.EntryType == ArchiveEntryType.NestedArchive)
+		{
+			return new MaterialItemDto
+			{
+				ItemType = MaterialItemType.NestedArchive,
+				Name = displayName,
+				FullPath = $"{archivePath}/{entry.EntryPath}",
+				FileCount = 0,
+				TotalImageBytes = 0,
+				SourcePath = archivePath,
+				ArchiveEntryPrefix = entry.EntryPath,
+				IsSelectableByDefault = false,
+			};
+		}
+
 		var item = new MaterialItemDto
 		{
 			ItemType = MaterialItemType.Folder,
@@ -328,47 +342,14 @@ public class SeriesMaterialFolderLoader
 			SelectionDisabledReason = entry.SelectionDisabledReason,
 		};
 
-		// 子エントリを再帰的に復元
+		// 子エントリ（フォルダ・NestedArchive）を同一階層で EntryPath 順に再帰的に復元
 		var childEntries = allEntries
-			.Where(e => e.ParentEntryPath == entry.EntryPath)
-			.OrderBy(e => e.EntryPath)
+			.Where(e => string.Equals(e.ParentEntryPath, entry.EntryPath, StringComparison.OrdinalIgnoreCase))
+			.OrderBy(e => e.EntryPath, StringComparer.OrdinalIgnoreCase)
 			.ToList();
 		foreach (var childEntry in childEntries)
 		{
 			var childItem = this.restoreArchiveEntryToMaterialItem(childEntry, allEntries, archivePath);
-			item.Children.Add(childItem);
-		}
-
-		return item;
-	}
-
-	/// <summary>
-	/// ArchiveFolderItem を MaterialItem に変換します（再帰的）。
-	/// </summary>
-	private MaterialItemDto ConvertArchiveFolderToMaterialItem(ArchiveFolderItem archiveFolder, string archivePath)
-	{
-		// EntryPath から表示名を抽出（最後の区切り以降）
-		var displayName = string.IsNullOrEmpty(archiveFolder.EntryPath)
-			? Path.GetFileName(archivePath)
-			: GetArchiveEntryName(archiveFolder.EntryPath);
-
-		var item = new MaterialItemDto
-		{
-			ItemType = MaterialItemType.Folder,
-			Name = displayName,
-			FullPath = $"{archivePath}/{archiveFolder.EntryPath}",
-			FileCount = archiveFolder.FileCount,
-			TotalImageBytes = archiveFolder.TotalImageBytes,
-			SourcePath = archivePath,
-			ArchiveEntryPrefix = archiveFolder.EntryPath,
-			IsSelectableByDefault = archiveFolder.IsSelectable,
-			SelectionDisabledReason = archiveFolder.SelectionDisabledReason,
-		};
-
-		// 子フォルダを再帰的に変換
-		foreach (var childFolder in archiveFolder.Children)
-		{
-			var childItem = this.ConvertArchiveFolderToMaterialItem(childFolder, archivePath);
 			item.Children.Add(childItem);
 		}
 
@@ -468,6 +449,7 @@ public class SeriesMaterialFolderLoader
 				SelectionDisabledReason = string.IsNullOrEmpty(folder.SelectionDisabledReason) ? string.Empty : folder.SelectionDisabledReason,
 				HasArchiveFile = folder.HasArchiveFile,
 				TotalImageBytes = folder.TotalImageBytes,
+				EntryType = ArchiveEntryType.Folder,
 			};
 			result.Add(entryCache);
 
@@ -477,6 +459,27 @@ public class SeriesMaterialFolderLoader
 		}
 
 		return result;
+	}
+
+	/// <summary>
+	/// NestedArchiveItem リストから ArchiveEntryCacheInfo リストへ変換します。
+	/// 保存処理と同様に、空文字の親エントリパスは null として扱います。
+	/// </summary>
+	private List<MaterialArchiveRepository.ArchiveEntryCacheInfo> ConvertNestedArchivesToEntryCacheInfos(
+		List<NestedArchiveItem> nestedArchives)
+	{
+		return nestedArchives
+			.Select(nestedArchive => new MaterialArchiveRepository.ArchiveEntryCacheInfo
+			{
+				EntryType = ArchiveEntryType.NestedArchive,
+				EntryPath = nestedArchive.EntryPath,
+				ParentEntryPath = string.IsNullOrEmpty(nestedArchive.ParentEntryPath) ? null : nestedArchive.ParentEntryPath,
+				FileCount = 0,
+				TotalImageBytes = 0,
+				IsSelectable = false,
+				HasArchiveFile = false,
+			})
+			.ToList();
 	}
 
 	/// <summary>

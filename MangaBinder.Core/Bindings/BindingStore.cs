@@ -164,6 +164,11 @@ public class BindingStore : IDisposable
 	public BindableReactiveProperty<bool> VolumeSelectionInitialized { get; }
 
 	/// <summary>
+	/// 現在の製本セッションの素材に NestedArchive（アーカイブ内のアーカイブ）が含まれているかどうかを取得または設定します。
+	/// </summary>
+	public BindableReactiveProperty<bool> HasNestedArchive { get; }
+
+	/// <summary>
 	/// Root.Children 直下のフォルダ数を取得します。
 	/// Materials の変更に追従して自動更新されます。
 	/// </summary>
@@ -320,6 +325,8 @@ public class BindingStore : IDisposable
 		this.VolumeSelectionCompleted = new BindableReactiveProperty<bool>(false)
 			.AddTo(ref this.disposableBag);
 		this.VolumeSelectionInitialized = new BindableReactiveProperty<bool>(false)
+			.AddTo(ref this.disposableBag);
+		this.HasNestedArchive = new BindableReactiveProperty<bool>(false)
 			.AddTo(ref this.disposableBag);
 		this.SplitTargetVolume = new BindableReactiveProperty<BindingVolume?>(null)
 			.AddTo(ref this.disposableBag);
@@ -1083,6 +1090,7 @@ public class BindingStore : IDisposable
 		this.RemoveFromBindingQueueAfterCompletion.Value = true;
 		this.VolumeSelectionCompleted.Value = false;
 		this.VolumeSelectionInitialized.Value = false;
+		this.HasNestedArchive.Value = false;
 	}
 
 	/// <inheritdoc/>

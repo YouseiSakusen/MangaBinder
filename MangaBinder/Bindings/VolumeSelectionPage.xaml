@@ -88,10 +88,43 @@
 				<Grid
 					VerticalAlignment="Center"
 					Margin="0,0,5,0">
-					<controls:MaterialIcon
-						ItemType="{Binding Material.ItemType}"
-						Filled="{Binding Material, Converter={StaticResource NodeTypeToFilledConverter}}"
-						VerticalAlignment="Center" />
+					<!-- NestedArchive 以外は MaterialIcon、NestedArchive は Windows Shell の関連付けアイコンを表示する
+						 （MaterialIcon は NestedArchive を扱えないため、NestedArchive では生成しない） -->
+					<ContentControl
+						Content="{Binding}"
+						Focusable="False"
+						IsTabStop="False"
+						VerticalAlignment="Center">
+						<ContentControl.Style>
+							<Style TargetType="ContentControl">
+								<Setter Property="ContentTemplate">
+									<Setter.Value>
+										<DataTemplate DataType="{x:Type local:MaterialItemViewModel}">
+											<controls:MaterialIcon
+												ItemType="{Binding Material.ItemType}"
+												Filled="{Binding Material, Converter={StaticResource NodeTypeToFilledConverter}}"
+												VerticalAlignment="Center" />
+										</DataTemplate>
+									</Setter.Value>
+								</Setter>
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding Material.ItemType}" Value="{x:Static shared:MaterialItemType.NestedArchive}">
+										<Setter Property="ContentTemplate">
+											<Setter.Value>
+												<DataTemplate DataType="{x:Type local:MaterialItemViewModel}">
+													<Image
+														Source="{Binding ShellIcon}"
+														Width="16"
+														Height="16"
+														VerticalAlignment="Center" />
+												</DataTemplate>
+											</Setter.Value>
+										</Setter>
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</ContentControl.Style>
+					</ContentControl>
 					<!-- 展開に使用した素材のオーバーレイ（素材アイコンの右下） -->
 					<ui:SymbolIcon
 						Symbol="LinkSquare12"
@@ -107,6 +140,26 @@
 								<Setter Property="Visibility" Value="Collapsed" />
 								<Style.Triggers>
 									<DataTrigger Binding="{Binding Material.HasBeenUsedForExpansion.Value, Mode=OneWay}" Value="True">
+										<Setter Property="Visibility" Value="Visible" />
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</ui:SymbolIcon.Style>
+					</ui:SymbolIcon>
+					<!-- NestedArchive（製本できない素材）のオーバーレイ（アイコンの右下） -->
+					<ui:SymbolIcon
+						Symbol="DismissCircle12"
+						FontSize="11"
+						Filled="True"
+						Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+						HorizontalAlignment="Right"
+						VerticalAlignment="Bottom"
+						Margin="0,0,-2,-2">
+						<ui:SymbolIcon.Style>
+							<Style TargetType="ui:SymbolIcon">
+								<Setter Property="Visibility" Value="Collapsed" />
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding Material.ItemType}" Value="{x:Static shared:MaterialItemType.NestedArchive}">
 										<Setter Property="Visibility" Value="Visible" />
 									</DataTrigger>
 								</Style.Triggers>
@@ -330,6 +383,7 @@
 				<Grid>
 					<Grid.RowDefinitions>
 						<RowDefinition Height="Auto" />
+						<RowDefinition Height="Auto" />
 						<RowDefinition Height="*" />
 					</Grid.RowDefinitions>
 
@@ -353,10 +407,19 @@
 							Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
 					</StackPanel>
 
-					<!-- Row 1: 素材TreeView -->
+					<!-- Row 1: NestedArchive 警告 -->
+					<ui:InfoBar
+						Grid.Row="1"
+						Severity="Warning"
+						IsClosable="False"
+						IsOpen="{Binding HasNestedArchive.Value, Mode=OneWay}"
+						Message="圧縮ファイルが含まれている圧縮ファイルが素材に存在します。"
+						Margin="0,0,0,8" />
+
+					<!-- Row 2: 素材TreeView -->
 					<TreeView
 						x:Name="MaterialTreeView"
-						Grid.Row="1"
+						Grid.Row="2"
 						ItemsSource="{Binding MaterialItems}"
 						ItemTemplate="{StaticResource NodeTemplate}"
 						Background="Transparent"

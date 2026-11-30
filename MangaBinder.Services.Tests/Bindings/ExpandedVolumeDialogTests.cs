@@ -30,6 +30,7 @@ public class ExpandedVolumeDialogTests : IDisposable
 		var repository = new MaterialArchiveRepository(":memory:");
 		this.manager = new VolumeSelectionManager(
 			this.store,
+			new MangaSeriesStore(new TagStore(), this.store),
 			new SeriesMaterialFolderLoader(new MaterialArchiveExtractor(), repository),
 			new AppSettings { ConnectionString = string.Empty },
 			new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),

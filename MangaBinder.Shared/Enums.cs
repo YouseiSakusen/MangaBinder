@@ -126,6 +126,9 @@ namespace MangaBinder.Bindings
 
 		/// <summary>epub ファイル。</summary>
 		Epub = 3,
+
+		/// <summary>外側のアーカイブ内に含まれるアーカイブ／EPUB ファイル（製本対象にできません）。</summary>
+		NestedArchive = 4,
 	}
 
 	/// <summary>

@@ -111,9 +111,10 @@ public class MaterialArchiveExtractor
 			var key = entry.Key.Replace('\\', '/');
 			var ext = Path.GetExtension(key);
 			var isImage = SupportedExtensionHelper.IsImage(ext);
-			var isArchive = SupportedExtensionHelper.IsArchive(ext);
+			var isArchive = SupportedExtensionHelper.IsArchive(ext)
+				|| SupportedExtensionHelper.GetFileType(ext) == FileType.Epub;
 
-			// NestedArchive 判定
+			// NestedArchive 判定（アーカイブ、または EPUB）
 			if (isArchive)
 				isNestedArchive = true;
 

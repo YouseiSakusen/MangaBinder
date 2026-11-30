@@ -49,6 +49,7 @@ public class BindingSettingsRestoreTests : IDisposable
 		var repository = new MaterialArchiveRepository(":memory:");
 		this.manager = new VolumeSelectionManager(
 			this.store,
+			new MangaSeriesStore(new TagStore(), this.store),
 			new SeriesMaterialFolderLoader(new MaterialArchiveExtractor(), repository),
 			settings,
 			services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),

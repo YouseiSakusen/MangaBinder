@@ -12,6 +12,7 @@ using MangaBinder.Settings;
 using MangaBinder.Tags;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using HalationGhost.Wpf.Ui.Shell;
 using Wpf.Ui;
 
 namespace MangaBinder.Extensions;
@@ -90,6 +91,7 @@ public static class ServiceCollectionExtensions
 		services.AddSingleton<ThumbnailPreviewOrDefaultConverter>();
 
 		services.AddSingleton<BindingStore>();
+		services.AddSingleton<ShellIconCache>();
 		services.AddSingleton<EditorStore>();
 		services.AddSingleton<TagStore>();
 		services.AddSingleton<MangaSeriesStore>();
