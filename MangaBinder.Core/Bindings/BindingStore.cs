@@ -1,3 +1,4 @@
+using MangaBinder.Helpers;
 using MangaBinder.Series;
 using ObservableCollections;
 using R3;
@@ -211,6 +212,18 @@ public class BindingStore : IDisposable
 	public IReadOnlyBindableReactiveProperty<long> ImageTotalBytes { get; }
 
 	/// <summary>
+	/// BindingVolumes 全件を対象としたヌケ巻の巻番号（昇順）を取得します。
+	/// BindingVolumes の構成変更および各 BindingVolume.VolumeNumber の変更に追従して自動更新されます。
+	/// </summary>
+	public IReadOnlyBindableReactiveProperty<IReadOnlyList<decimal>> MissingVolumeNumbers { get; }
+
+	/// <summary>
+	/// BindingVolumes 全件を対象とした重複巻の巻番号（昇順）を取得します。
+	/// BindingVolumes の構成変更および各 BindingVolume.VolumeNumber の変更に追従して自動更新されます。
+	/// </summary>
+	public IReadOnlyBindableReactiveProperty<IReadOnlyList<decimal>> DuplicateVolumeNumbers { get; }
+
+	/// <summary>
 	/// 次工程へ進めるかどうかを取得します。
 	/// BindingVolumes に1件以上の要素が存在する場合に true になります。
 	/// BindingVolumes の変更に追従して自動更新されます。
@@ -398,6 +411,35 @@ public class BindingStore : IDisposable
 					.Select(sizes => sizes.Sum()))
 			.Switch()
 			.ToReadOnlyBindableReactiveProperty(0L)
+			.AddTo(ref this.disposableBag);
+
+		// BindingVolumes 全件の巻番号を保持する共通の派生状態（構成変更時は Switch で購読を切り替える）
+		var selectedVolumeNumbers = this.BindingVolumes
+			.ObserveChanged()
+			.Select(_ => Unit.Default)
+			.Prepend(Unit.Default)
+			.Select(_ => this.BindingVolumes.Count == 0
+				? Observable.Return<IReadOnlyList<decimal?>>(Array.Empty<decimal?>())
+				: Observable.CombineLatest(
+					this.BindingVolumes.Select(
+						volume => volume.VolumeNumber.AsObservable()))
+					.Select(numbers => (IReadOnlyList<decimal?>)numbers))
+			.Switch()
+			.ToReadOnlyBindableReactiveProperty<IReadOnlyList<decimal?>>(Array.Empty<decimal?>())
+			.AddTo(ref this.disposableBag);
+
+		this.MissingVolumeNumbers = selectedVolumeNumbers
+			.AsObservable()
+			.Select(numbers => VolumeNumberHelper.GetMissingVolumeNumbers(numbers))
+			.ToReadOnlyBindableReactiveProperty(
+				(IReadOnlyList<decimal>)Array.Empty<decimal>())
+			.AddTo(ref this.disposableBag);
+
+		this.DuplicateVolumeNumbers = selectedVolumeNumbers
+			.AsObservable()
+			.Select(numbers => VolumeNumberHelper.GetDuplicateVolumeNumbers(numbers))
+			.ToReadOnlyBindableReactiveProperty(
+				(IReadOnlyList<decimal>)Array.Empty<decimal>())
 			.AddTo(ref this.disposableBag);
 
 		// 次へ進めるかどうかの派生状態を初期化（private フィールド経由）

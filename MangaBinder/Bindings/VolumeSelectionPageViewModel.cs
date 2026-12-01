@@ -54,6 +54,18 @@ public class VolumeSelectionPageViewModel : BindingPageViewModelBase, IDataIniti
     /// <summary>次工程へ進めるかどうかを取得します。</summary>
     public IReadOnlyBindableReactiveProperty<bool> CanGoNext => this.bindingStore.CanGoNext;
 
+    /// <summary>ヌケ巻バッジに表示する文字列（例：ヌケ：3巻、8巻）を取得します。</summary>
+    public IReadOnlyBindableReactiveProperty<string> MissingVolumeNumbersText { get; }
+
+    /// <summary>ヌケ巻が存在するかどうかを取得します。</summary>
+    public IReadOnlyBindableReactiveProperty<bool> HasMissingVolumeNumbers { get; }
+
+    /// <summary>重複巻バッジに表示する文字列（例：重複：5巻）を取得します。</summary>
+    public IReadOnlyBindableReactiveProperty<string> DuplicateVolumeNumbersText { get; }
+
+    /// <summary>重複巻が存在するかどうかを取得します。</summary>
+    public IReadOnlyBindableReactiveProperty<bool> HasDuplicateVolumeNumbers { get; }
+
     /// <summary>素材に NestedArchive（アーカイブ内のアーカイブ）が含まれているかどうかを取得します。</summary>
     public IReadOnlyBindableReactiveProperty<bool> HasNestedArchive => this.bindingStore.HasNestedArchive;
 
@@ -140,6 +152,31 @@ public class VolumeSelectionPageViewModel : BindingPageViewModelBase, IDataIniti
         this.contentDialogService = contentDialogService;
         this.snackbarService = snackbarService;
         this.loadingService = loadingService;
+
+        // BindingStore の判定結果から、巻選択画面のバッジ表示用の状態を導出
+        this.MissingVolumeNumbersText = this.bindingStore.MissingVolumeNumbers
+            .AsObservable()
+            .Select(volumeNumbers => this.formatVolumeNumbersText("ヌケ", volumeNumbers))
+            .ToReadOnlyBindableReactiveProperty("ヌケ：なし")
+            .AddTo(ref this.disposableBag);
+
+        this.HasMissingVolumeNumbers = this.bindingStore.MissingVolumeNumbers
+            .AsObservable()
+            .Select(volumeNumbers => volumeNumbers.Count > 0)
+            .ToReadOnlyBindableReactiveProperty(false)
+            .AddTo(ref this.disposableBag);
+
+        this.DuplicateVolumeNumbersText = this.bindingStore.DuplicateVolumeNumbers
+            .AsObservable()
+            .Select(volumeNumbers => this.formatVolumeNumbersText("重複", volumeNumbers))
+            .ToReadOnlyBindableReactiveProperty("重複：なし")
+            .AddTo(ref this.disposableBag);
+
+        this.HasDuplicateVolumeNumbers = this.bindingStore.DuplicateVolumeNumbers
+            .AsObservable()
+            .Select(volumeNumbers => volumeNumbers.Count > 0)
+            .ToReadOnlyBindableReactiveProperty(false)
+            .AddTo(ref this.disposableBag);
 
         this.GoNextCommand = new ReactiveCommand()
             .AddTo(ref this.disposableBag);
@@ -302,6 +339,19 @@ public class VolumeSelectionPageViewModel : BindingPageViewModelBase, IDataIniti
 
 		this.disposableBag.Dispose();
 		base.Dispose();
+	}
+
+	/// <summary>
+	/// 巻番号の一覧を「ラベル：3巻、8巻」形式の文字列に変換します。該当がない場合は「ラベル：なし」を返します。
+	/// </summary>
+	/// <param name="label">先頭に付与するラベル。</param>
+	/// <param name="volumeNumbers">昇順の巻番号一覧。</param>
+	/// <returns>バッジ表示用の文字列。</returns>
+	private string formatVolumeNumbersText(string label, IReadOnlyList<decimal> volumeNumbers)
+	{
+		return volumeNumbers.Count == 0
+			? $"{label}：なし"
+			: $"{label}：{string.Join("、", volumeNumbers.Select(volumeNumber => $"{volumeNumber:0.#}巻"))}";
 	}
 
 	/// <summary>

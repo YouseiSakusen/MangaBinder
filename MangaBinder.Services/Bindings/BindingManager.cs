@@ -187,18 +187,17 @@ public class BindingManager
 		}
 
 		// ④ 巻番号重複
-		var duplicateVolumeNumbers = targetVolumes
-			.GroupBy(volume => volume.VolumeNumber.Value)
-			.Where(group => group.Count() > 1)
-			.Select(group => group.Key!.Value)
-			.OrderBy(x => x)
+		var selectedVolumeNumbers = targetVolumes
+			.Select(volume => volume.VolumeNumber.Value)
 			.ToList();
+
+		var duplicateVolumeNumbers = VolumeNumberHelper.GetDuplicateVolumeNumbers(selectedVolumeNumbers);
 
 		if (duplicateVolumeNumbers.Count > 0)
 		{
 			return new VolumeSelectionValidationResult(
 				error: VolumeSelectionValidationError.DuplicateVolumeNumbers,
-				duplicateVolumeNumbers: duplicateVolumeNumbers.AsReadOnly());
+				duplicateVolumeNumbers: duplicateVolumeNumbers);
 		}
 
 		// ⑤ 展開先由来の巻フォルダの実在確認（巻選択画面の検証のみ）
@@ -218,18 +217,10 @@ public class BindingManager
 		}
 
 		// ⑥ 抜け巻
-		var sortedVolumeNumbers = targetVolumes
-			.Select(volume => volume.VolumeNumber.Value!.Value)
-			.OrderBy(x => x)
-			.ToList();
-
-		for (int i = 0; i < sortedVolumeNumbers.Count - 1; i++)
+		if (VolumeNumberHelper.GetMissingVolumeNumbers(selectedVolumeNumbers).Count > 0)
 		{
-			if (sortedVolumeNumbers[i + 1] - sortedVolumeNumbers[i] > 1)
-			{
-				return new VolumeSelectionValidationResult(
-					warning: VolumeSelectionValidationWarning.MissingVolume);
-			}
+			return new VolumeSelectionValidationResult(
+				warning: VolumeSelectionValidationWarning.MissingVolume);
 		}
 
 		// ⑦ 問題なし

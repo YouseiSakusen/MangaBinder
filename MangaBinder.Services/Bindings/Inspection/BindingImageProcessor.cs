@@ -67,13 +67,15 @@ public class BindingImageProcessor
 	/// 
 	/// 処理フロー：
 	/// 1. SkipImageProcessing が true の場合は ProcessStatus = Skipped として終了
-	/// 2. 元画像 Stream を取得（TemporaryImageStream または SourceImagePath の物理ファイル）
-	/// 3. NetVips で画像を Open し Width / Height を取得
-	/// 4. Simulation と同じ変換仕様に従い、以下のいずれかを実行：
+	/// 2. 入力元パスと出力先パスを確定し、入出力パスが異なる場合は出力先ファイルの競合を確認
+	/// 3. 元画像 Stream を取得（TemporaryImageStream または SourceImagePath の物理ファイル）
+	/// 4. NetVips で画像を1回だけ Open し Width / Height を取得
+	/// 5. 入出力パスが同一の場合は、既存画像をそのまま再利用して終了
+	/// 6. 入出力パスが異なる場合は、Simulation と同じ変換仕様に従い、以下のいずれかを実行：
 	///    - 変換不要 → 元バイト列を Work へ出力
 	///    - 同一形式で拡張子のみ異なる → 元バイト列を SimulatedFileName で出力
 	///    - 実変換必要 → NetVips で既定形式へ変換して出力
-	/// 5. FilePath / FileName / ProcessStatus を更新
+	/// 7. FilePath / FileName / ProcessStatus を更新
 	/// 
 	/// エラー時は ProcessStatus と ProcessErrorMessage に詳細を設定してください。
 	/// </summary>
@@ -124,17 +126,33 @@ public class BindingImageProcessor
 		Stream? sourceStream = null;
 		FileStream? ownedFileStream = null;
 		Image? vipsImage = null;
-		string? sourceImagePath = null;
 
 		try
 		{
+			cancellationToken.ThrowIfCancellationRequested();
+
+			// 入力元パスと出力先パスを確定
+			var sourceImagePath = GetSourceImagePath(image);
+			var outputFilePath = Path.Combine(image.BindingVolume.ExpandedVolumeFolderPath, image.SimulatedFileName);
+
+			// 出力先 == 入力元パスかどうかを判定（大文字小文字区別なし）
+			var sourceAndOutputAreSame = !string.IsNullOrEmpty(sourceImagePath)
+				&& outputFilePath.Equals(sourceImagePath, StringComparison.OrdinalIgnoreCase);
+
+			// 出力先が入力元と異なる場合のみ、既存ファイルとの競合をチェック
+			if (!sourceAndOutputAreSame && File.Exists(outputFilePath))
+			{
+				image.ProcessStatus = BindingImageProcessStatus.OutputFailed;
+				image.ProcessErrorMessage = $"出力先ファイルが既に存在します: {outputFilePath}";
+				return;
+			}
+
 			cancellationToken.ThrowIfCancellationRequested();
 
 			// 元画像 Stream を取得（優先順位：TemporaryImageStream → SourceImagePath の物理ファイル）
 			if (image.TemporaryImageStream is not null)
 			{
 				sourceStream = image.TemporaryImageStream;
-				sourceImagePath = GetSourceImagePath(image);
 
 				// Seek 可能な場合は Position = 0 に戻す
 				if (sourceStream.CanSeek)
@@ -144,7 +162,6 @@ public class BindingImageProcessor
 			}
 			else
 			{
-				sourceImagePath = GetSourceImagePath(image);
 				if (string.IsNullOrEmpty(sourceImagePath) || !File.Exists(sourceImagePath))
 				{
 					image.ProcessStatus = BindingImageProcessStatus.ImageOpenFailed;
@@ -185,71 +202,18 @@ public class BindingImageProcessor
 
 			cancellationToken.ThrowIfCancellationRequested();
 
-			// 出力先パスを確定
-			var outputFilePath = Path.Combine(image.BindingVolume.ExpandedVolumeFolderPath, image.SimulatedFileName);
-
-			// Work 入力の場合：出力先 == 入力元パスかどうかを判定（大文字小文字区別なし）
-			var sourceAndOutputAreSame = !string.IsNullOrEmpty(sourceImagePath) 
-				&& outputFilePath.Equals(sourceImagePath, StringComparison.OrdinalIgnoreCase);
-
-			// 既存ファイルが存在するかチェック
-			// ただし、Work 入力で出力先が入力元と同じ場合は正常処理として扱う
-			if (File.Exists(outputFilePath) && !sourceAndOutputAreSame)
+			// 入出力パスが同一の場合：既存の展開済み画像をそのまま再利用する正常処理
+			if (sourceAndOutputAreSame)
 			{
-				image.ProcessStatus = BindingImageProcessStatus.OutputFailed;
-				image.ProcessErrorMessage = $"出力先ファイルが既に存在します: {outputFilePath}";
+				image.FilePath = outputFilePath;
+				image.FileName = image.SimulatedFileName;
+				image.ProcessStatus = BindingImageProcessStatus.Succeeded;
+				image.ProcessErrorMessage = null;
 				return;
 			}
 
-			cancellationToken.ThrowIfCancellationRequested();
-
 			// 変換仕様を判定して処理を分岐
 			var requiresConversion = DetermineRequiresConversion(image);
-
-			// Work 入力で出力先 == 入力元の場合：既存 Work ファイルを再利用する正常処理
-			if (sourceAndOutputAreSame)
-			{
-				try
-				{
-					// 既存ファイルから Width / Height を取得（ファイルハンドルは再度開く）
-					using (var fileStream = new FileStream(outputFilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-					{
-						try
-						{
-							using (var existingImage = Image.NewFromStream(fileStream))
-							{
-								image.Width = existingImage.Width;
-								image.Height = existingImage.Height;
-							}
-						}
-						catch (Exception ex)
-						{
-							image.ProcessStatus = BindingImageProcessStatus.ImageOpenFailed;
-							image.ProcessErrorMessage = $"既存 Work 画像を開けません: {ex.Message}";
-							return;
-						}
-					}
-
-					cancellationToken.ThrowIfCancellationRequested();
-
-					// 既存 Work ファイルをそのまま使用（コピーしない）
-					image.FilePath = outputFilePath;
-					image.FileName = image.SimulatedFileName;
-					image.ProcessStatus = BindingImageProcessStatus.Succeeded;
-					image.ProcessErrorMessage = null;
-					return;
-				}
-				catch (OperationCanceledException)
-				{
-					throw;
-				}
-				catch (Exception ex) when (image.ProcessStatus == BindingImageProcessStatus.NotProcessed)
-				{
-					image.ProcessStatus = BindingImageProcessStatus.OutputFailed;
-					image.ProcessErrorMessage = $"既存 Work 画像の処理に失敗しました: {ex.Message}";
-					return;
-				}
-			}
 
 			if (requiresConversion == ConversionType.NoConversionNeeded)
 			{
@@ -275,8 +239,8 @@ public class BindingImageProcessor
 			image.ProcessStatus = BindingImageProcessStatus.Succeeded;
 			image.ProcessErrorMessage = null;
 
-			// Work 入力の場合：出力先が入力元と異なり、別のファイルを生成した場合は元ファイルを削除
-			if (isWorkInput && !sourceAndOutputAreSame)
+			// Work 入力の場合：入出力パスが異なり、別のファイルを生成したため元ファイルを削除
+			if (isWorkInput)
 			{
 				try
 				{

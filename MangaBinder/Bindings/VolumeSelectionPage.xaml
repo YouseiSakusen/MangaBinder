@@ -470,6 +470,7 @@
 								<ColumnDefinition Width="Auto" />
 								<ColumnDefinition Width="Auto" />
 								<ColumnDefinition Width="*" />
+								<ColumnDefinition Width="Auto" />
 							</Grid.ColumnDefinitions>
 							<ui:SymbolIcon
 								Grid.Column="0"
@@ -485,8 +486,45 @@
 								FontWeight="SemiBold"
 								VerticalAlignment="Center"
 								Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-							<ui:Button
+							<WrapPanel
 								Grid.Column="2"
+								VerticalAlignment="Center"
+								Margin="12,0,8,0">
+								<ui:Badge
+									Margin="0,2,6,2"
+									Content="{Binding MissingVolumeNumbersText.Value}">
+									<ui:Badge.Style>
+										<Style
+											TargetType="ui:Badge"
+											BasedOn="{StaticResource {x:Type ui:Badge}}">
+											<Setter Property="Appearance" Value="Secondary" />
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding HasMissingVolumeNumbers.Value}" Value="True">
+													<Setter Property="Appearance" Value="Caution" />
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</ui:Badge.Style>
+								</ui:Badge>
+								<ui:Badge
+									Margin="0,2,6,2"
+									Content="{Binding DuplicateVolumeNumbersText.Value}">
+									<ui:Badge.Style>
+										<Style
+											TargetType="ui:Badge"
+											BasedOn="{StaticResource {x:Type ui:Badge}}">
+											<Setter Property="Appearance" Value="Secondary" />
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding HasDuplicateVolumeNumbers.Value}" Value="True">
+													<Setter Property="Appearance" Value="Danger" />
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</ui:Badge.Style>
+								</ui:Badge>
+							</WrapPanel>
+							<ui:Button
+								Grid.Column="3"
 								HorizontalAlignment="Right"
 								VerticalAlignment="Center"
 								Padding="8,3"

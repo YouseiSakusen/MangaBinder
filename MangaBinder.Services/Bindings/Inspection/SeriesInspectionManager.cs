@@ -171,7 +171,10 @@ public class SeriesInspectionManager
 		var workerTasks = new List<Task>();
 		for (int i = 0; i < 4; i++)
 		{
-			workerTasks.Add(RunImageProcessorWorker(reader, linkedCancellationTokenSource, pipelineCancellationToken));
+			// UIスレッドから切り離すため、Consumer の起動時にのみ Task.Run で実行する
+			workerTasks.Add(Task.Run(
+				() => RunImageProcessorWorker(reader, linkedCancellationTokenSource, pipelineCancellationToken),
+				pipelineCancellationToken));
 		}
 
 		// 画像処理パイプラインへ流した BindingImage（最終状態確定後に Work 実ファイル情報を記録する対象）

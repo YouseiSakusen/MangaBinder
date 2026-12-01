@@ -993,4 +993,59 @@ public static partial class VolumeNumberHelper
 	/// </summary>
 	[GeneratedRegex(@"(?<vol>[①-⑳])")]
 	private static partial Regex RegexCircledNumber();
+
+	/// <summary>
+	/// 巻番号の一覧から、重複している巻番号を取得します。
+	/// null の巻番号は判定対象から除外します。
+	/// </summary>
+	/// <param name="volumeNumbers">判定対象の巻番号。</param>
+	/// <returns>重複している巻番号（昇順、同一巻番号は1件のみ）。</returns>
+	public static IReadOnlyList<decimal> GetDuplicateVolumeNumbers(IEnumerable<decimal?> volumeNumbers)
+	{
+		return volumeNumbers
+			.Where(volumeNumber => volumeNumber.HasValue)
+			.Select(volumeNumber => volumeNumber!.Value)
+			.GroupBy(volumeNumber => volumeNumber)
+			.Where(group => group.Count() > 1)
+			.Select(group => group.Key)
+			.OrderBy(volumeNumber => volumeNumber)
+			.ToList();
+	}
+
+	/// <summary>
+	/// 巻番号の一覧から、ヌケている整数の巻番号を取得します。
+	/// null の巻番号は判定対象から除外し、最小巻番号から最大巻番号までの範囲のみを判定します。
+	/// 隣接する巻番号（重複除外・昇順）の差が1より大きい区間について、その区間内の整数を列挙します。
+	/// </summary>
+	/// <param name="volumeNumbers">判定対象の巻番号。</param>
+	/// <returns>ヌケている巻番号（昇順）。</returns>
+	public static IReadOnlyList<decimal> GetMissingVolumeNumbers(IEnumerable<decimal?> volumeNumbers)
+	{
+		var sortedVolumeNumbers = volumeNumbers
+			.Where(volumeNumber => volumeNumber.HasValue)
+			.Select(volumeNumber => volumeNumber!.Value)
+			.Distinct()
+			.OrderBy(volumeNumber => volumeNumber)
+			.ToList();
+
+		var missingVolumeNumbers = new List<decimal>();
+
+		for (int i = 0; i < sortedVolumeNumbers.Count - 1; i++)
+		{
+			var lower = sortedVolumeNumbers[i];
+			var upper = sortedVolumeNumbers[i + 1];
+
+			if (upper - lower <= 1)
+			{
+				continue;
+			}
+
+			for (var missing = Math.Floor(lower) + 1; missing < upper; missing++)
+			{
+				missingVolumeNumbers.Add(missing);
+			}
+		}
+
+		return missingVolumeNumbers;
+	}
 }
