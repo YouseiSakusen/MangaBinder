@@ -149,12 +149,12 @@
 					<!-- NestedArchive（製本できない素材）のオーバーレイ（アイコンの右下） -->
 					<ui:SymbolIcon
 						Symbol="DismissCircle12"
-						FontSize="11"
+						FontSize="13"
 						Filled="True"
 						Foreground="{DynamicResource SystemFillColorCriticalBrush}"
 						HorizontalAlignment="Right"
 						VerticalAlignment="Bottom"
-						Margin="0,0,-2,-2">
+						Margin="0,0,-7,-7">
 						<ui:SymbolIcon.Style>
 							<Style TargetType="ui:SymbolIcon">
 								<Setter Property="Visibility" Value="Collapsed" />
@@ -387,36 +387,36 @@
 						<RowDefinition Height="*" />
 					</Grid.RowDefinitions>
 
-					<!-- Row 0: 素材一覧ヘッダー -->
-					<StackPanel
+				<!-- Row 1: NestedArchive 警告 -->
+				<ui:InfoBar
 						Grid.Row="0"
-						Orientation="Horizontal"
-						VerticalAlignment="Center"
-						Margin="0,0,0,6">
-						<ui:SymbolIcon
-							Symbol="ImageMultiple16"
-							FontSize="18"
-							VerticalAlignment="Center"
-							Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-							Margin="0,0,6,0" />
-						<TextBlock
-							Text="素材一覧"
-							FontSize="14"
-							FontWeight="SemiBold"
-							VerticalAlignment="Center"
-							Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-					</StackPanel>
-
-					<!-- Row 1: NestedArchive 警告 -->
-					<ui:InfoBar
-						Grid.Row="1"
 						Severity="Warning"
 						IsClosable="False"
 						IsOpen="{Binding HasNestedArchive.Value, Mode=OneWay}"
 						Message="圧縮ファイルが含まれている圧縮ファイルが素材に存在します。"
 						Margin="0,0,0,8" />
 
-					<!-- Row 2: 素材TreeView -->
+				<!-- Row 0: 素材一覧ヘッダー -->
+				<StackPanel
+					Grid.Row="1"
+					Orientation="Horizontal"
+					VerticalAlignment="Center"
+					Margin="0,0,0,6">
+					<ui:SymbolIcon
+							Symbol="ImageMultiple16"
+							FontSize="18"
+							VerticalAlignment="Center"
+							Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+							Margin="0,0,6,0" />
+					<TextBlock
+							Text="素材一覧"
+							FontSize="14"
+							FontWeight="SemiBold"
+							VerticalAlignment="Center"
+							Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+				</StackPanel>
+
+				<!-- Row 2: 素材TreeView -->
 					<TreeView
 						x:Name="MaterialTreeView"
 						Grid.Row="2"

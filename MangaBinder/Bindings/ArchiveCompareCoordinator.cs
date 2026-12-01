@@ -143,48 +143,6 @@ public class ArchiveCompareCoordinator
 	}
 
 	/// <summary>
-	/// 同じ親階層の左右Childrenを Name の完全一致で対応付け、比較Treeを生成します。
-	/// 同名ノードが左右に存在する場合のみ Children 同士を再帰比較します。
-	/// </summary>
-	private static IReadOnlyList<ArchiveCompareNode> compare(
-		IEnumerable<MaterialItem> leftItems,
-		IEnumerable<MaterialItem> rightItems)
-	{
-		// 同一階層の同名重複は想定外データのため、Add / ToDictionary の ArgumentException で即座に検知する
-		var leftByName = leftItems.ToDictionary(x => x.Name, StringComparer.Ordinal);
-		var rightByName = rightItems.ToDictionary(x => x.Name, StringComparer.Ordinal);
-
-		var pairs = new Dictionary<string, (MaterialItem? Left, MaterialItem? Right)>(StringComparer.Ordinal);
-
-		foreach (var left in leftByName.Values)
-		{
-			pairs.Add(left.Name, (left, null));
-		}
-
-		foreach (var right in rightByName.Values)
-		{
-			if (pairs.TryGetValue(right.Name, out var pair))
-			{
-				pairs[right.Name] = (pair.Left, right);
-			}
-			else
-			{
-				pairs.Add(right.Name, (null, right));
-			}
-		}
-
-		return pairs
-			.OrderBy(x => x.Key)
-			.Select(x => new ArchiveCompareNode(
-				x.Value.Left,
-				x.Value.Right,
-				compare(
-					x.Value.Left?.Children ?? Enumerable.Empty<MaterialItem>(),
-					x.Value.Right?.Children ?? Enumerable.Empty<MaterialItem>())))
-			.ToList();
-	}
-
-	/// <summary>
 	/// 左右の除外文字列を考慮して比較Treeを生成します。
 	/// 同じ親階層の左右Childrenを、除外文字列を適用した Name で対応付けます。
 	/// </summary>
@@ -195,12 +153,12 @@ public class ArchiveCompareCoordinator
 		string rightExcludedText)
 	{
 		// 同一階層の同名重複は想定外データのため、Add / ToDictionary の ArgumentException で即座に検知する
-		var leftByKey = leftItems.ToDictionary(
-			x => GenerateComparisonKey(x.Name, leftExcludedText),
-			StringComparer.Ordinal);
-		var rightByKey = rightItems.ToDictionary(
-			x => GenerateComparisonKey(x.Name, rightExcludedText),
-			StringComparer.Ordinal);
+		var leftByKey = leftItems
+			.Where(x => x.ItemType == MaterialItemType.Folder)
+			.ToDictionary(x => GenerateComparisonKey(x.Name, leftExcludedText), StringComparer.Ordinal);
+		var rightByKey = rightItems
+			.Where(x => x.ItemType == MaterialItemType.Folder)
+			.ToDictionary(x => GenerateComparisonKey(x.Name, rightExcludedText), StringComparer.Ordinal);
 
 		var pairs = new Dictionary<string, (MaterialItem? Left, MaterialItem? Right)>(StringComparer.Ordinal);
 
