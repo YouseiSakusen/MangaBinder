@@ -36,6 +36,16 @@
 		<!-- バイトサイズを表示用 MB/GB 文字列に変換 -->
 		<converters:BytesToDisplaySizeConverter x:Key="BytesToDisplaySizeConverter" />
 
+		<!-- 製本対象巻ヘッダーの警告Badge共通Style -->
+		<Style
+			x:Key="VolumeWarningBadgeStyle"
+			TargetType="{x:Type ui:Badge}"
+			BasedOn="{StaticResource BadgeStyle}">
+			<Setter Property="FontSize" Value="12" />
+			<Setter Property="Appearance" Value="Secondary" />
+			<Setter Property="Margin" Value="0,2,6,2" />
+		</Style>
+
 		<!-- TreeViewItem に IsExpanded をバインドするスタイル、行間を適度に広げる -->
 		<Style TargetType="TreeViewItem">
 			<Setter Property="IsExpanded" Value="{Binding IsExpanded.Value, Mode=TwoWay}" />
@@ -490,14 +500,11 @@
 								Grid.Column="2"
 								VerticalAlignment="Center"
 								Margin="12,0,8,0">
-								<ui:Badge
-									Margin="0,2,6,2"
-									Content="{Binding MissingVolumeNumbersText.Value}">
+								<ui:Badge Content="{Binding MissingVolumeNumbersText.Value}">
 									<ui:Badge.Style>
 										<Style
 											TargetType="ui:Badge"
-											BasedOn="{StaticResource {x:Type ui:Badge}}">
-											<Setter Property="Appearance" Value="Secondary" />
+											BasedOn="{StaticResource VolumeWarningBadgeStyle}">
 											<Style.Triggers>
 												<DataTrigger Binding="{Binding HasMissingVolumeNumbers.Value}" Value="True">
 													<Setter Property="Appearance" Value="Caution" />
@@ -506,14 +513,11 @@
 										</Style>
 									</ui:Badge.Style>
 								</ui:Badge>
-								<ui:Badge
-									Margin="0,2,6,2"
-									Content="{Binding DuplicateVolumeNumbersText.Value}">
+								<ui:Badge Content="{Binding DuplicateVolumeNumbersText.Value}">
 									<ui:Badge.Style>
 										<Style
 											TargetType="ui:Badge"
-											BasedOn="{StaticResource {x:Type ui:Badge}}">
-											<Setter Property="Appearance" Value="Secondary" />
+											BasedOn="{StaticResource VolumeWarningBadgeStyle}">
 											<Style.Triggers>
 												<DataTrigger Binding="{Binding HasDuplicateVolumeNumbers.Value}" Value="True">
 													<Setter Property="Appearance" Value="Danger" />

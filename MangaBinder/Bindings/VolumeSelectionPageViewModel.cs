@@ -329,7 +329,7 @@ public class VolumeSelectionPageViewModel : BindingPageViewModelBase, IDataIniti
 		if (this.bindingVolumesView is not null)
 		{
 			this.bindingVolumesView.ViewChanged -= this.onBindingVolumesViewChanged;
-			foreach (var viewModel in this.BindingVolumes.ToArray())
+			foreach (var viewModel in this.BindingVolumes)
 			{
 				viewModel?.Dispose();
 			}

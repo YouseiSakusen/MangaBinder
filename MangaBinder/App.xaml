@@ -69,6 +69,25 @@
 		  </Setter>
 	  </Style>
 
+	  <!--
+		Badge共通Style（Wpf.Ui 4.3.0 暫定対応）
+		Appearance=Secondary の場合に Foreground が補正されず、Lightテーマで白背景に白文字となるため Foreground のみ補正する。
+		Badge Style: https://github.com/lepoco/wpfui/blob/4.3.0/src/Wpf.Ui/Controls/Badge/Badge.xaml
+		Lightテーマのリソース: https://github.com/lepoco/wpfui/blob/4.3.0/src/Wpf.Ui/Resources/Theme/Light.xaml
+	-->
+	  <Style
+		  x:Key="BadgeStyle"
+		  TargetType="{x:Type ui:Badge}"
+		  BasedOn="{StaticResource {x:Type ui:Badge}}">
+		  <Style.Triggers>
+			  <Trigger Property="Appearance" Value="Secondary">
+				  <Setter
+					  Property="Foreground"
+					  Value="{DynamicResource TextFillColorPrimaryBrush}" />
+			  </Trigger>
+		  </Style.Triggers>
+	  </Style>
+
 	  <!-- フッターボタン共通Style -->
 	  <Style
 		x:Key="FooterButtonStyle"
