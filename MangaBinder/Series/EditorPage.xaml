@@ -783,9 +783,9 @@
 								Grid.Column="0"
 								Margin="0,0,12,0"
 								VerticalAlignment="Bottom"
+								FixedText="⊕ タグを設定"
 								Series="{Binding MangaSeriesCard.SeriesViewModel.Value}"
-								Picker="{Binding ElementName=EditorTagPicker}"
-								FixedText="⊕ タグを設定" />
+								Picker="{Binding ElementName=EditorTagPicker}" />
 
 									<!-- 選択済みタグ表示エリア（1行固定横スクロール） -->
 							<ScrollViewer
