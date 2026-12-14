@@ -3,7 +3,7 @@
     "Name": "新しいプロファイル",
     "Projects": [
       {
-        "Path": "MangaBinder.Worker\\MangaBinder.Worker.csproj",
+        "Path": "MangaBinder.Worker.CommandLine\\MangaBinder.Worker.CommandLine.csproj",
         "Action": "Start"
       },
       {

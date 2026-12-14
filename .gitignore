@@ -25,7 +25,7 @@
 /MangaBinder.Shared/obj
 /MangaBinder.Shared.Services/bin/Debug/net10.0
 /MangaBinder.Shared.Services/obj
-/MangaBinder.Worker/obj
+/MangaBinder.Worker.CommandLine/obj
 /MangaBinder.Worker.Core/bin/Debug/net10.0
 /MangaBinder.Worker.Core/obj
 /MangaBinder.Worker.Sandbox/bin/Debug/net10.0-windows

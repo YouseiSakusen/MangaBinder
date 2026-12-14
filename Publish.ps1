@@ -11,7 +11,7 @@ Set-StrictMode -Version Latest
 
 $repoRoot = $PSScriptRoot
 $uiProject = Join-Path $repoRoot 'MangaBinder\MangaBinder.csproj'
-$workerProject = Join-Path $repoRoot 'MangaBinder.Worker\MangaBinder.Worker.csproj'
+$workerProject = Join-Path $repoRoot 'MangaBinder.Worker.CommandLine\MangaBinder.Worker.CommandLine.csproj'
 $templateDb = Join-Path $repoRoot 'MangaBinder\template.db'
 
 foreach ($file in @($uiProject, $workerProject, $templateDb)) {

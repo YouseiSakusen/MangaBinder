@@ -9,7 +9,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>dotnet-MangaBinder.Worker-709a9109-a914-4e72-874e-59149d140bed</UserSecretsId>
-    <RootNamespace>MangaBinder.Jobs</RootNamespace>
+	<RootNamespace>MangaBinder.Jobs</RootNamespace>
+	<AssemblyName>MangaBinder.Worker</AssemblyName>
 	<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 	<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 	<OutputPath>..\MangaBinder\bin\$(Configuration)\net10.0-windows\worker\</OutputPath>
