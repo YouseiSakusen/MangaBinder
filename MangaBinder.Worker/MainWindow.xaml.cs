@@ -1,22 +1,17 @@
-﻿using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using HalationGhost.Wpf.Ui;
 
-namespace MangaBinder.Worker;
+namespace MangaBinder.Jobs;
+
 /// <summary>
-/// Interaction logic for MainWindow.xaml
+/// メインウィンドウのコードビハインドです。
 /// </summary>
-public partial class MainWindow : Window
+public partial class MainWindow : ElfWindow
 {
+	/// <summary>
+	/// <see cref="MainWindow"/> の新しいインスタンスを初期化します。
+	/// </summary>
 	public MainWindow()
 	{
-		InitializeComponent();
+		this.InitializeComponent();
 	}
 }

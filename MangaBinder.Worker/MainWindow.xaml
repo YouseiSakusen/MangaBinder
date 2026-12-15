@@ -1,12 +1,81 @@
-﻿<Window x:Class="MangaBinder.Worker.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:MangaBinder.Worker"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+<hg:ElfWindow
+	x:Class="MangaBinder.Jobs.MainWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+	xmlns:hg="clr-namespace:HalationGhost.Wpf.Ui;assembly=HalationGhost.Wpf.Ui"
+	mc:Ignorable="d"
+	Title="{Binding ApplicationTitle.Value}"
+	Width="1280"
+	Height="800"
+	MinWidth="900"
+	MinHeight="600"
+	Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+	WindowBackdropType="Mica"
+	WindowCornerPreference="Round"
+	WindowStartupLocation="CenterScreen"
+	ExtendsContentIntoTitleBar="True">
 
-    </Grid>
-</Window>
+	<Grid>
+		<Grid x:Name="ContentContainer">
+
+			<!-- ナビゲーション -->
+			<ui:NavigationView
+				x:Name="RootNavigation"
+				Padding="0"
+				FrameMargin="0"
+				MenuItemsSource="{Binding MenuItems}"
+				FooterMenuItemsSource="{Binding FooterMenuItems}"
+				PaneDisplayMode="LeftMinimal"
+				IsPaneToggleVisible="True"
+				IsPaneOpen="False"
+				IsBackButtonVisible="Collapsed"
+				OpenPaneLength="280"
+				TitleBar="{Binding ElementName=TitleBar}"
+				BreadcrumbBar="{Binding ElementName=MainBreadcrumb}">
+
+				<ui:NavigationView.Header>
+					<ui:BreadcrumbBar x:Name="MainBreadcrumb" Margin="24,15,0,0" />
+				</ui:NavigationView.Header>
+
+				<ui:NavigationView.ContentOverlay>
+					<Grid>
+						<!-- スナックバー -->
+						<ui:SnackbarPresenter
+							x:Name="SnackbarPresenter"
+							Width="800"
+							HorizontalAlignment="Right"
+							VerticalAlignment="Bottom"
+							Margin="24" />
+					</Grid>
+				</ui:NavigationView.ContentOverlay>
+			</ui:NavigationView>
+
+			<!-- ContentDialogHost（NavigationView の上に配置） -->
+			<ui:ContentDialogHost x:Name="RootContentDialog" Panel.ZIndex="1000" />
+		</Grid>
+
+		<ui:TitleBar
+			x:Name="TitleBar"
+			Title="{Binding ApplicationTitle.Value}"
+			CloseWindowByDoubleClickOnIcon="True"
+			ShowMaximize="True"
+			ShowMinimize="True"
+			ShowClose="True"
+			Panel.ZIndex="1000">
+			<ui:TitleBar.Icon>
+				<ui:ImageIcon Source="/MangaBinder.Worker-256.ico" />
+			</ui:TitleBar.Icon>
+		</ui:TitleBar>
+
+		<ResizeGrip
+			HorizontalAlignment="Right"
+			VerticalAlignment="Bottom"
+			Width="16"
+			Height="16"
+			Margin="0,0,2,2"
+			Panel.ZIndex="1000" />
+	</Grid>
+</hg:ElfWindow>
