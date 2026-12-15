@@ -8,6 +8,7 @@
 	  xmlns:app="clr-namespace:MangaBinder"
 	  xmlns:bindings="clr-namespace:MangaBinder.Bindings"
 	  xmlns:controls="clr-namespace:MangaBinder.Controls"
+	  xmlns:sharedui="clr-namespace:MangaBinder.Controls;assembly=MangaBinder.Shared.UI"
 	  xmlns:behaviors="clr-namespace:MangaBinder.Behaviors"
 	  xmlns:converters="clr-namespace:MangaBinder.Converters"
 	  mc:Ignorable="d"
@@ -228,7 +229,7 @@
 					</Grid.ColumnDefinitions>
 
 					<!-- Column 1: 展開先フォルダを開く -->
-					<controls:TopActionButton
+					<sharedui:TopActionButton
 						Grid.Column="1"
 						HorizontalAlignment="Center"
 						PrimaryText="展開先フォルダを開く"

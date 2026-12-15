@@ -13,9 +13,8 @@
 	  <ResourceDictionary.MergedDictionaries>
 		<ui:ThemesDictionary Theme="Light" />
 		<ui:ControlsDictionary />
+		<ResourceDictionary Source="pack://application:,,,/MangaBinder.Shared.UI;component/Resources/SharedResources.xaml" />
 	  </ResourceDictionary.MergedDictionaries>
-	  <!-- MangaBinder アプリカラー：製本・本・クラフト感に合う落ち着いた茶系 -->
-	  <SolidColorBrush x:Key="BindingAccentBrush" Color="#7B5235" />
 	  <!-- 巻情報バッジ：連載中の場合の背景色（青系） -->
 	  <SolidColorBrush x:Key="InProgressBrush" Color="#3B82C4" />
 	  <!-- 巻情報バッジ：完結済み・全巻所持済みの場合の背景色（金系） -->
@@ -68,106 +67,6 @@
 			  </Setter.Value>
 		  </Setter>
 	  </Style>
-
-	  <!--
-		Badge共通Style（Wpf.Ui 4.3.0 暫定対応）
-		Appearance=Secondary の場合に Foreground が補正されず、Lightテーマで白背景に白文字となるため Foreground のみ補正する。
-		Badge Style: https://github.com/lepoco/wpfui/blob/4.3.0/src/Wpf.Ui/Controls/Badge/Badge.xaml
-		Lightテーマのリソース: https://github.com/lepoco/wpfui/blob/4.3.0/src/Wpf.Ui/Resources/Theme/Light.xaml
-	-->
-	  <Style
-		  x:Key="BadgeStyle"
-		  TargetType="{x:Type ui:Badge}"
-		  BasedOn="{StaticResource {x:Type ui:Badge}}">
-		  <Style.Triggers>
-			  <Trigger Property="Appearance" Value="Secondary">
-				  <Setter
-					  Property="Foreground"
-					  Value="{DynamicResource TextFillColorPrimaryBrush}" />
-			  </Trigger>
-		  </Style.Triggers>
-	  </Style>
-
-	  <!-- フッターボタン共通Style -->
-	  <Style
-		x:Key="FooterButtonStyle"
-		TargetType="{x:Type ui:Button}"
-		BasedOn="{StaticResource DefaultUiButtonStyle}">
-		<Setter Property="Height" Value="48" />
-		<Setter Property="MinWidth" Value="140" />
-		<Setter Property="VerticalAlignment" Value="Center" />
-	</Style>
-
-	  <!-- フッター Primary ボタンStyle -->
-	  <Style
-		  x:Key="FooterPrimaryButtonStyle"
-		  TargetType="{x:Type ui:Button}"
-		  BasedOn="{StaticResource FooterButtonStyle}">
-		  <Setter Property="Appearance" Value="Primary" />
-	  </Style>
-
-	  <!-- 画面上部アクションボタン共通Style -->
-	  <Style
-		  x:Key="TopActionButtonStyle"
-		  TargetType="{x:Type ui:Button}"
-		  BasedOn="{StaticResource DefaultUiButtonStyle}">
-		  <Setter Property="Width" Value="200" />
-		  <Setter Property="Height" Value="56" />
-		  <Setter Property="Padding" Value="12,6" />
-		  <Setter Property="VerticalAlignment" Value="Center" />
-		  <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-	  </Style>
-
-		<!-- 設定グループCard（GroupBox相当の外側Card）Style -->
-		<Style
-			x:Key="SettingsGroupCardStyle"
-			TargetType="{x:Type ui:Card}"
-			BasedOn="{StaticResource {x:Type ui:Card}}">
-			<Setter Property="Padding" Value="12,8" />
-			<Setter Property="Margin" Value="0,0,0,8" />
-		</Style>
-
-			<!-- 設定グループタイトルStyle -->
-		<Style x:Key="SettingsGroupTitleStyle" TargetType="{x:Type TextBlock}">
-			<Setter Property="FontSize" Value="14" />
-			<Setter Property="FontWeight" Value="SemiBold" />
-			<Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-			<Setter Property="Margin" Value="0,0,0,4" />
-		</Style>
-
-		<!-- 設定グループ説明Style -->
-		<Style x:Key="SettingsGroupDescriptionStyle" TargetType="{x:Type TextBlock}">
-			<Setter Property="FontSize" Value="11" />
-			<Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-		</Style>
-
-		<!-- 設定項目Card Style -->
-		<Style
-			x:Key="SettingsItemCardStyle"
-			TargetType="{x:Type ui:Card}"
-			BasedOn="{StaticResource {x:Type ui:Card}}">
-			<Setter Property="Padding" Value="12,8" />
-			<Setter Property="Margin" Value="0,0,0,2" />
-		</Style>
-
-			<!-- Slider + NumberBox 複合数値設定項目Card Style -->
-		<Style
-			x:Key="SliderNumberSettingItemCardStyle"
-			TargetType="{x:Type ui:Card}"
-			BasedOn="{StaticResource SettingsItemCardStyle}" />
-
-		<!-- 設定項目タイトルStyle -->
-		<Style x:Key="SettingsItemTitleStyle" TargetType="{x:Type TextBlock}">
-			<Setter Property="FontSize" Value="13" />
-			<Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-		</Style>
-
-		<!-- 設定項目説明Style -->
-		<Style x:Key="SettingsItemDescriptionStyle" TargetType="{x:Type TextBlock}">
-			<Setter Property="FontSize" Value="11" />
-			<Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-			<Setter Property="Margin" Value="0,2,0,0" />
-		</Style>
 	  </ResourceDictionary>
 	</Application.Resources>
 </Application>

@@ -4,10 +4,11 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:MangaBinder.Controls"
+             xmlns:sharedui="clr-namespace:MangaBinder.Controls;assembly=MangaBinder.Shared.UI"
              x:Name="root"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
-    <local:TopActionButton
+    <sharedui:TopActionButton
         x:Name="button"
         PrimaryText="メモ編集"
         SecondaryLabel="メモ"

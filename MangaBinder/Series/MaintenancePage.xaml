@@ -6,6 +6,7 @@
 	  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
 	  xmlns:extensions="clr-namespace:MangaBinder.Extensions"
 	  xmlns:controls="clr-namespace:MangaBinder.Controls"
+	  xmlns:sharedui="clr-namespace:MangaBinder.Controls;assembly=MangaBinder.Shared.UI"
 	  xmlns:behaviors="clr-namespace:MangaBinder.Behaviors"
 	  mc:Ignorable="d"
 	  d:DesignHeight="800" d:DesignWidth="1200"
@@ -17,7 +18,7 @@
 		<BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 	</Page.Resources>
 
-	<controls:PageLayout
+	<sharedui:PageLayout
 		EyecatchSymbol="BookToolbox24"
 		EyecatchTitle="作品管理"
 		EyecatchValueText="{Binding MangaSeriesStore.WorkSeriesCount.Value, StringFormat=登録待ち&#x20;{0}&#x20;件}">
@@ -25,7 +26,7 @@
 		<!-- ══════════════════════════════════════════════════ -->
 		<!-- TopContent: 検索エリア + 新規作品登録カード         -->
 		<!-- ══════════════════════════════════════════════════ -->
-		<controls:PageLayout.TopContent>
+		<sharedui:PageLayout.TopContent>
 			<Grid>
 				<Grid.ColumnDefinitions>
 					<!-- 手動位置調整用 -->
@@ -102,7 +103,7 @@
 					</Grid>
 
 					<!-- Column1: 新規作品登録 TopActionButton -->
-					<controls:TopActionButton Grid.Column="1"
+					<sharedui:TopActionButton Grid.Column="1"
 											   Margin="16,0,0,0"
 											   PrimaryText="新規作品登録"
 											   SecondaryLabel="登録済み作品数"
@@ -111,12 +112,12 @@
 											   Command="{Binding ShowEditorCommand}" />
 				</Grid>
 			</Grid>
-		</controls:PageLayout.TopContent>
+		</sharedui:PageLayout.TopContent>
 
 		<!-- ══════════════════════════════════════════════════ -->
 		<!-- MainContent: 検索結果件数 + 作品一覧              -->
 		<!-- ══════════════════════════════════════════════════ -->
-		<controls:PageLayout.MainContent>
+		<sharedui:PageLayout.MainContent>
 			<Grid>
 				<Grid.RowDefinitions>
 					<!-- Row0: 検索結果件数 -->
@@ -173,7 +174,7 @@
 					</Grid>
 				</Grid>
 			</Grid>
-		</controls:PageLayout.MainContent>
+		</sharedui:PageLayout.MainContent>
 
-	</controls:PageLayout>
+	</sharedui:PageLayout>
 </Page>

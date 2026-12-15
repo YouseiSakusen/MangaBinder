@@ -8,6 +8,7 @@
 	  xmlns:core="clr-namespace:MangaBinder.Bindings;assembly=MangaBinder.Core"
 	  xmlns:shared="clr-namespace:MangaBinder.Bindings;assembly=MangaBinder.Shared"
 	  xmlns:controls="clr-namespace:MangaBinder.Controls"
+	  xmlns:sharedui="clr-namespace:MangaBinder.Controls;assembly=MangaBinder.Shared.UI"
 	  xmlns:bindings="clr-namespace:MangaBinder.Bindings"
 	  xmlns:dd="urn:gong-wpf-dragdrop"
 	  xmlns:behaviors="clr-namespace:MangaBinder.Behaviors"
@@ -275,7 +276,7 @@
 					</Grid.ColumnDefinitions>
 
 					<!-- Column 1: 圧縮ファイル比較 -->
-					<controls:TopActionButton
+					<sharedui:TopActionButton
 						Grid.Column="1"
 						HorizontalAlignment="Center"
 						PrimaryText="圧縮ファイル比較"
@@ -291,7 +292,7 @@
 						SeriesViewModel="{Binding BindingTargetViewModel.Value}" />
 
 					<!-- Column 5: 素材フォルダを開く -->
-					<controls:TopActionButton
+					<sharedui:TopActionButton
 						Grid.Column="5"
 						HorizontalAlignment="Center"
 						PrimaryText="素材フォルダを開く"

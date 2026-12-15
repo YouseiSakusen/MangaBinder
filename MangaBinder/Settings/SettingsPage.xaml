@@ -7,6 +7,7 @@
 	  xmlns:local="clr-namespace:MangaBinder.Settings"
 	  xmlns:shared="clr-namespace:MangaBinder.Settings;assembly=MangaBinder.Shared"
 	  xmlns:controls="clr-namespace:MangaBinder.Controls"
+	  xmlns:sharedui="clr-namespace:MangaBinder.Controls;assembly=MangaBinder.Shared.UI"
 	  xmlns:behaviors="clr-namespace:MangaBinder.Behaviors"
 	  xmlns:converters="clr-namespace:MangaBinder.Converters"
 	  mc:Ignorable="d"
@@ -148,13 +149,13 @@
 
 	</Page.Resources>
 
-	<controls:PageLayout
+	<sharedui:PageLayout
 		Margin="16,4,16,16"
 		EyecatchSymbol="Wrench24"
 		EyecatchTitle="設定"
 		EyecatchValueText="">
 
-		<controls:PageLayout.MainContent>
+		<sharedui:PageLayout.MainContent>
 			<ScrollViewer
 				VerticalScrollBarVisibility="Auto"
 				HorizontalScrollBarVisibility="Disabled">
@@ -643,6 +644,6 @@
 					</ui:Card>
 				</Grid>
 			</ScrollViewer>
-		</controls:PageLayout.MainContent>
-	</controls:PageLayout>
+		</sharedui:PageLayout.MainContent>
+	</sharedui:PageLayout>
 </Page>

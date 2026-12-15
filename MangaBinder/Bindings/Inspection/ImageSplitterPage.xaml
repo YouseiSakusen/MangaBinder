@@ -10,6 +10,7 @@
       xmlns:core="clr-namespace:MangaBinder.Bindings;assembly=MangaBinder.Core"
       xmlns:shared="clr-namespace:MangaBinder.Bindings;assembly=MangaBinder.Shared"
       xmlns:controls="clr-namespace:MangaBinder.Controls"
+      xmlns:sharedui="clr-namespace:MangaBinder.Controls;assembly=MangaBinder.Shared.UI"
       xmlns:behaviors="clr-namespace:MangaBinder.Behaviors"
       mc:Ignorable="d"
       x:Name="ThisPage"
@@ -126,7 +127,7 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Column 1: 現在編集中の巻フォルダを開く -->
-                    <controls:TopActionButton
+                    <sharedui:TopActionButton
                         Grid.Column="1"
                         HorizontalAlignment="Center"
                         PrimaryText="{Binding SplitTargetVolume.Value.VolumeNumber.Value, StringFormat={}{0:0.#}巻フォルダを開く}"

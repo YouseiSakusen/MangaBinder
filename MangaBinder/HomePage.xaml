@@ -11,6 +11,7 @@
 	  xmlns:extensions="clr-namespace:MangaBinder.Extensions"
 	  xmlns:converters="clr-namespace:MangaBinder.Converters"
 	  xmlns:controls="clr-namespace:MangaBinder.Controls"
+	  xmlns:sharedui="clr-namespace:MangaBinder.Controls;assembly=MangaBinder.Shared.UI"
 	  mc:Ignorable="d"
 	  d:DesignHeight="800" d:DesignWidth="1200"
 	  Title="HomePage"
@@ -52,11 +53,11 @@
 		</Style>
 	</Page.Resources>
 
-	<controls:PageLayout
+	<sharedui:PageLayout
 		EyecatchSymbol="Home24"
 		EyecatchTitle="登録作品数"
 		EyecatchValueText="{Binding RegisteredSeriesCount.Value, StringFormat={}{0:N0}&#x20;件}">
-		<controls:PageLayout.TopContent>
+		<sharedui:PageLayout.TopContent>
 			<Grid>
 				<Grid.ColumnDefinitions>
 					<!-- 位置調整用カラム -->
@@ -147,9 +148,9 @@
 					</Grid>
 				</ui:Card>
 			</Grid>
-		</controls:PageLayout.TopContent>
+		</sharedui:PageLayout.TopContent>
 
-		<controls:PageLayout.MainContent>
+		<sharedui:PageLayout.MainContent>
 			<Grid>
 				<ListView
 					Visibility="{Binding HomeStateInformation.EmptyStateKind.Value, Mode=OneWay,
@@ -531,6 +532,6 @@
 					</StackPanel>
 				</Grid>
 			</Grid>
-		</controls:PageLayout.MainContent>
-	</controls:PageLayout>
+		</sharedui:PageLayout.MainContent>
+	</sharedui:PageLayout>
 </Page>

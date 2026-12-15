@@ -51,6 +51,7 @@
     <ProjectReference Include="..\MangaBinder.Core\MangaBinder.Core.csproj" />
     <ProjectReference Include="..\MangaBinder.Services\MangaBinder.Services.csproj" />
     <ProjectReference Include="..\MangaBinder.Shared.Services\MangaBinder.Shared.Services.csproj" />
+    <ProjectReference Include="..\MangaBinder.Shared.UI\MangaBinder.Shared.UI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

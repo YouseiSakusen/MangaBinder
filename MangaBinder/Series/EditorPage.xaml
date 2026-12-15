@@ -9,6 +9,7 @@
 	  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
 	  xmlns:local="clr-namespace:MangaBinder.Series"
 	  xmlns:controls="clr-namespace:MangaBinder.Controls"
+	  xmlns:sharedui="clr-namespace:MangaBinder.Controls;assembly=MangaBinder.Shared.UI"
 	  xmlns:behaviors="clr-namespace:MangaBinder.Behaviors"
 	  xmlns:extensions="clr-namespace:MangaBinder.Extensions"
 	  xmlns:app="clr-namespace:MangaBinder"
@@ -36,14 +37,14 @@
 		  behaviors:MaterialFileDropBehavior.IsDragOver="{Binding IsMaterialDragOver.Value, Mode=TwoWay}">
 
 		<!-- PageLayout: 3カラムレイアウト + Eyecatch + Footer -->
-		<controls:PageLayout
+		<sharedui:PageLayout
 			Margin="0,0,0,20"
 			EyecatchSymbol="CheckboxArrowRight24"
 			EyecatchTitle="素材サイズ合計"
 			EyecatchValueText="{Binding MaterialTotalSizeText.Value}">
 
 			<!-- LeftContent: 左パネル（サムネイル・巻数・操作ボタン） -->
-			<controls:PageLayout.LeftContent>
+			<sharedui:PageLayout.LeftContent>
 				<StackPanel
 					VerticalAlignment="Top"
 					Width="240"
@@ -79,10 +80,10 @@
                     </StackPanel>
                 </ui:Card>
             </StackPanel>
-            </controls:PageLayout.LeftContent>
+            </sharedui:PageLayout.LeftContent>
 
             <!-- MainContent: 中央パネル（作品情報入力エリア） -->
-            <controls:PageLayout.MainContent>
+            <sharedui:PageLayout.MainContent>
             <Grid>
                 <Grid.RowDefinitions>
                     <!-- Row0: 編集カード（基本情報） -->
@@ -864,10 +865,10 @@
 				</ui:Card>
 			</Grid>
 			</Grid>
-			</controls:PageLayout.MainContent>
+			</sharedui:PageLayout.MainContent>
 
 			<!-- RightContent: 右パネル（関連操作カード） -->
-			<controls:PageLayout.RightContent>
+			<sharedui:PageLayout.RightContent>
 			<Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
@@ -898,10 +899,10 @@
                     </StackPanel>
                 </ui:Card>
             </Grid>
-            </controls:PageLayout.RightContent>
+            </sharedui:PageLayout.RightContent>
 
 			<!-- FooterContent: フッター右下（キャンセル・一時保存・登録ボタン） -->
-			<controls:PageLayout.FooterContent>
+			<sharedui:PageLayout.FooterContent>
 				<StackPanel Orientation="Horizontal" HorizontalAlignment="Right"  VerticalAlignment="Center">
 					<ui:Button
 						Style="{StaticResource FooterButtonStyle}"
@@ -922,9 +923,9 @@
 						Content="登録"
 						Icon="{ui:SymbolIcon CheckmarkCircle20}" />
 				</StackPanel>
-			</controls:PageLayout.FooterContent>
+			</sharedui:PageLayout.FooterContent>
 
-        </controls:PageLayout>
+        </sharedui:PageLayout>
 
         <!-- ── ドラッグアンドドロップオーバーレイ ── -->
         <Grid x:Name="DragOverlayGrid"

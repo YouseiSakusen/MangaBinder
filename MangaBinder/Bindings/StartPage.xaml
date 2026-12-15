@@ -9,6 +9,7 @@
 	  xmlns:behaviors="clr-namespace:MangaBinder.Behaviors"
 	  xmlns:extensions="clr-namespace:MangaBinder.Extensions"
 	  xmlns:controls="clr-namespace:MangaBinder.Controls"
+	  xmlns:sharedui="clr-namespace:MangaBinder.Controls;assembly=MangaBinder.Shared.UI"
 	  xmlns:converters="clr-namespace:MangaBinder.Converters"
 	  xmlns:tags="clr-namespace:MangaBinder.Tags"
 	  mc:Ignorable="d"
@@ -34,13 +35,13 @@
 		</Style>
 	</Page.Resources>
 
-	<controls:PageLayout
+	<sharedui:PageLayout
 		EyecatchSymbol="Library24"
 		EyecatchTitle="選択作品数"
 		EyecatchValueText="{Binding SelectedSeriesCount.Value, StringFormat={}{0:N0}&#x20;作品}">
 
 		<!-- MainContent: 作品一覧またはEmptyState -->
-		<controls:PageLayout.MainContent>
+		<sharedui:PageLayout.MainContent>
 			<Grid>
 				<!-- 作品一覧 -->
 				<ListView ItemsSource="{Binding Series}"
@@ -342,10 +343,10 @@
 
 				</StackPanel>
 			</Grid>
-		</controls:PageLayout.MainContent>
+		</sharedui:PageLayout.MainContent>
 
 		<!-- RightContent: 製本待ちをクリア操作 -->
-		<controls:PageLayout.RightContent>
+		<sharedui:PageLayout.RightContent>
 			<Grid>
 				<Grid.RowDefinitions>
 					<RowDefinition Height="*" />
@@ -382,7 +383,7 @@
 					</StackPanel>
 				</ui:Card>
 			</Grid>
-		</controls:PageLayout.RightContent>
+		</sharedui:PageLayout.RightContent>
 
-	</controls:PageLayout>
+	</sharedui:PageLayout>
 </Page>
