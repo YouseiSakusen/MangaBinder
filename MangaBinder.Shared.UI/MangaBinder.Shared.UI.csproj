@@ -7,7 +7,6 @@
     <RootNamespace>MangaBinder</RootNamespace>
     <PlatformTarget>x64</PlatformTarget>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>MangaBinder</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
