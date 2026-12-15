@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using System.Windows;
 using HalationGhost.Wpf.Ui;
+using HalationGhost.Wpf.Ui.Navigation;
 using Microsoft.Extensions.DependencyInjection;
 using ObservableCollections;
 using R3;
@@ -13,10 +15,13 @@ namespace MangaBinder.Jobs;
 /// <summary>
 /// メインウィンドウの ViewModel です。
 /// </summary>
-public class MainWindowViewModel : ElfWindowViewModel
+public class MainWindowViewModel : ElfWindowViewModel, IWindowClosingAware
 {
 	/// <summary>DI コンテナのサービスプロバイダー。ViewModel 解決に使用します。</summary>
 	private readonly IServiceProvider serviceProvider;
+
+	/// <summary>アプリケーションの終了要求を管理するオブジェクト。</summary>
+	private readonly WorkerLifetime workerLifetime;
 
 	/// <summary>
 	/// アプリケーションタイトルを表す読み取り専用リアクティブプロパティです。
@@ -41,21 +46,24 @@ public class MainWindowViewModel : ElfWindowViewModel
 	/// <param name="contentDialogService">コンテントダイアログサービス。</param>
 	/// <param name="navigationViewPageProvider">ページプロバイダーサービス。</param>
 	/// <param name="serviceProvider">DI コンテナのサービスプロバイダー。</param>
+	/// <param name="workerLifetime">アプリケーションの終了要求を管理するオブジェクト。</param>
 	public MainWindowViewModel(
 		INavigationService navigationService,
 		ISnackbarService snackbarService,
 		IContentDialogService contentDialogService,
 		INavigationViewPageProvider navigationViewPageProvider,
-		IServiceProvider serviceProvider)
+		IServiceProvider serviceProvider,
+		WorkerLifetime workerLifetime)
 		: base(
 			navigationService,
 			snackbarService,
 			contentDialogService,
 			navigationViewPageProvider,
-			"MangaBinder.Worker",
-			"window-placement.json")
+			"MangaBinder",
+			"worker-window-placement.json")
 	{
 		this.serviceProvider = serviceProvider;
+		this.workerLifetime = workerLifetime;
 
 		const string title = "MangaBinder Worker";
 		this.ApplicationTitle = Observable.Return(title)
@@ -97,6 +105,25 @@ public class MainWindowViewModel : ElfWindowViewModel
 		{
 			this.NavigationService.Navigate(typeof(HomePage));
 		});
+	}
+
+	/// <summary>
+	/// ウィンドウのクローズ要求時に実行されます。
+	/// 通常のクローズ要求では破棄をキャンセルしてウィンドウを非表示にし、タスクトレイへ常駐します。
+	/// 終了要求済みの場合はキャンセルせず、ウィンドウ位置・サイズの保存を含む通常のクローズ処理に委ねます。
+	/// </summary>
+	/// <param name="e">クローズイベントの引数。</param>
+	/// <returns>完了を表す <see cref="ValueTask"/>。</returns>
+	public ValueTask OnClosingAsync(CancelEventArgs e)
+	{
+		if (this.workerLifetime.IsExitRequested)
+			return ValueTask.CompletedTask;
+
+		// 呼び出し元は非同期処理の完了を待たないため、最初に同期的にキャンセルを確定させる
+		e.Cancel = true;
+		this.serviceProvider.GetRequiredService<MainWindow>().Hide();
+
+		return ValueTask.CompletedTask;
 	}
 
 	/// <summary>
