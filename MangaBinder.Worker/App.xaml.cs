@@ -93,6 +93,7 @@ public partial class App
 
 		builder.Services.AddSingleton(this.workerLifetime);
 		builder.Services.AddSingleton<TrayIconViewModel>();
+		builder.Services.AddWorkerServices();
 		builder.Services.AddPages();
 		builder.Services.AddNavigationWindow<MainWindow, MainWindowViewModel>();
 
@@ -112,8 +113,19 @@ public partial class App
 			return;
 		}
 
-		this.host = this.createHost();
-		await this.host.StartAsync();
+		var host = this.createHost();
+		this.host = host;
+
+		// WorkerContext の生成は同期待機を含むため、UI スレッドの SynchronizationContext によるデッドロックを避けて別スレッドで初期化する
+		await Task.Run(async () =>
+		{
+			using var scope = host.Services.CreateScope();
+
+			var jobQueueService = scope.ServiceProvider.GetRequiredService<JobQueueService>();
+			await jobQueueService.InitializeAsync();
+		});
+
+		await host.StartAsync();
 
 		// タスクトレイアイコンは、MainWindow の表示・非表示にかかわらず常に登録する
 		this.trayWindow = new TrayWindow

@@ -8,7 +8,6 @@
     <Prefer32Bit>false</Prefer32Bit>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UserSecretsId>dotnet-MangaBinder.Worker-709a9109-a914-4e72-874e-59149d140bed</UserSecretsId>
 	<RootNamespace>MangaBinder.Jobs</RootNamespace>
 	<AssemblyName>MangaBinder.Worker</AssemblyName>
 	<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>

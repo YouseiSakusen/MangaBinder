@@ -18,9 +18,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <PackageReference Include="ObservableCollections" Version="3.3.4" />
     <PackageReference Include="ObservableCollections.R3" Version="3.3.4" />
     <PackageReference Include="R3" Version="1.3.1" />
+    <PackageReference Include="SourceGear.sqlite3" Version="3.55.0" />
+    <PackageReference Include="System.Data.SQLite" Version="2.0.5" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
     <PackageReference Include="WPF-UI.DependencyInjection" Version="4.3.0" />
     <PackageReference Include="WPF-UI.Tray" Version="4.3.0" />
@@ -31,6 +34,8 @@
     <ProjectReference Include="..\HalationGhost.Wpf.Ui\HalationGhost.Wpf.Ui.csproj" />
     <ProjectReference Include="..\MangaBinder.Shared\MangaBinder.Shared.csproj" />
     <ProjectReference Include="..\MangaBinder.Shared.UI\MangaBinder.Shared.UI.csproj" />
+    <ProjectReference Include="..\MangaBinder.Worker.Core\MangaBinder.Worker.Core.csproj" />
+    <ProjectReference Include="..\MangaBinder.Worker.Services\MangaBinder.Worker.Services.csproj" />
   </ItemGroup>
 
   <ItemGroup>
