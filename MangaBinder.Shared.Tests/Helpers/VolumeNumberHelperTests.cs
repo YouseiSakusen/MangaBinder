@@ -560,4 +560,202 @@ public class VolumeNumberHelperTests
 	}
 
 	#endregion
+
+	#region 16. タイトル由来の ASCII 英数字の考慮と、ローマ数字の判定優先順位
+
+	/// <summary>
+	/// タイトルを指定して Single パターンを検証するヘルパーメソッド。
+	/// </summary>
+	private static void AssertSingleWithTitle(string input, VolumeNumberSourceType sourceType, string? title, decimal expectedVolume)
+	{
+		var result = VolumeNumberHelper.Parse(input, sourceType, title);
+		Assert.Equal(VolumeNumberParseKind.Single, result.Kind);
+		Assert.Equal(expectedVolume, result.SingleVolume);
+	}
+
+	/// <summary>
+	/// タイトルを指定して Unknown パターンを検証するヘルパーメソッド。
+	/// </summary>
+	private static void AssertUnknownWithTitle(string input, VolumeNumberSourceType sourceType, string? title)
+	{
+		var result = VolumeNumberHelper.Parse(input, sourceType, title);
+		Assert.Equal(VolumeNumberParseKind.Unknown, result.Kind);
+	}
+
+	/// <summary>
+	/// 末尾数字＋英字サフィックスが、ローマ数字より優先して巻番号になることを確認します（タイトルなし）。
+	/// </summary>
+	[Theory]
+	[InlineData("DLRAW.APP_Rinjin_X_02w", 2)]
+	[InlineData("DLRAW.APP_Rinjin_X_03w", 3)]
+	[InlineData("DLRAW.APP_Rinjin_X_04w", 4)]
+	[InlineData("DLRAW.APP_Rinjin_X_05w", 5)]
+	public void Single_FolderTrailingNumberWithSuffixBeforeRoman_WithoutTitle(string input, decimal expectedVolume)
+	{
+		AssertSingle(input, VolumeNumberSourceType.Folder, expectedVolume);
+	}
+
+	/// <summary>
+	/// タイトル「隣人X」を指定した場合に、Single となる素材名と巻番号を確認します。
+	/// </summary>
+	[Theory]
+	[InlineData("DLRAW.APP_Rinjin_X_02w", 2)]
+	[InlineData("DLRAW.APP_Rinjin_X_03w", 3)]
+	[InlineData("DLRAW.APP_Rinjin_X_04w", 4)]
+	[InlineData("DLRAW.APP_Rinjin_X_05w", 5)]
+	[InlineData("DLRAW.APP_Rinjin X v01", 1)]
+	[InlineData("Rinjin_X_X", 10)]
+	[InlineData("Rinjin_X_XI", 11)]
+	public void Single_FolderWithTitleRinjinX_ParsedCorrectly(string input, decimal expectedVolume)
+	{
+		AssertSingleWithTitle(input, VolumeNumberSourceType.Folder, "隣人X", expectedVolume);
+	}
+
+	/// <summary>
+	/// タイトル「隣人X」を指定した場合に、タイトル由来の X が巻番号として扱われず Unknown になることを確認します。
+	/// </summary>
+	[Theory]
+	[InlineData("Rinjin_X")]
+	[InlineData("隣人X")]
+	public void Unknown_FolderWithTitleRinjinX_TitleTokenExcluded(string input)
+	{
+		AssertUnknownWithTitle(input, VolumeNumberSourceType.Folder, "隣人X");
+	}
+
+	/// <summary>
+	/// タイトルが全角英字でも、FormKC 正規化により素材名の ASCII 英字と照合されることを確認します。
+	/// </summary>
+	[Fact]
+	public void Unknown_FolderWithFullWidthTitle_TitleTokenExcluded()
+	{
+		AssertUnknownWithTitle("Rinjin_X", VolumeNumberSourceType.Folder, "隣人Ｘ");
+	}
+
+	/// <summary>
+	/// タイトルが数字のみの場合に、先頭側の出現だけがタイトル由来として除外されることを確認します。
+	/// </summary>
+	[Fact]
+	public void Unknown_FolderWithNumericTitle_TitleOnly()
+	{
+		AssertUnknownWithTitle("86", VolumeNumberSourceType.Folder, "86");
+	}
+
+	/// <summary>
+	/// タイトルが数字のみの場合の、巻番号の取得結果を確認します。
+	/// </summary>
+	[Theory]
+	[InlineData("86 02", 2)]
+	[InlineData("86 86", 86)]
+	public void Single_FolderWithNumericTitle_ParsedCorrectly(string input, decimal expectedVolume)
+	{
+		AssertSingleWithTitle(input, VolumeNumberSourceType.Folder, "86", expectedVolume);
+	}
+
+	/// <summary>
+	/// タイトルが英字と数字の組み合わせの場合の、巻番号の取得結果を確認します。
+	/// </summary>
+	[Fact]
+	public void Single_FolderWithAlphanumericTitle_ParsedCorrectly()
+	{
+		AssertSingleWithTitle("H2 02", VolumeNumberSourceType.Folder, "H2", 2);
+	}
+
+	/// <summary>
+	/// 明示的な巻番号表記が、タイトルとの照合より優先されることを確認します。
+	/// </summary>
+	[Theory]
+	[InlineData("第03巻", 3)]
+	[InlineData("v03", 3)]
+	public void Single_FolderExplicitVolumeBeforeTitleMatching_ParsedCorrectly(string input, decimal expectedVolume)
+	{
+		AssertSingleWithTitle(input, VolumeNumberSourceType.Folder, "3月のライオン", expectedVolume);
+	}
+
+	/// <summary>
+	/// タイトルに複数箇所の ASCII 英数字が含まれる場合に、それぞれが考慮されることを確認します。
+	/// </summary>
+	[Fact]
+	public void Single_FolderWithTitleHavingMultipleAsciiTokens_ParsedCorrectly()
+	{
+		AssertSingleWithTitle("X no Bouken 2 03", VolumeNumberSourceType.Folder, "Xの冒険2", 3);
+	}
+
+	/// <summary>
+	/// Archive でタイトルを指定した場合の、タイトル由来の X の扱いを確認します。
+	/// </summary>
+	[Fact]
+	public void Unknown_ArchiveWithTitleRinjinX_TitleTokenExcluded()
+	{
+		AssertUnknownWithTitle("Rinjin_X.rar", VolumeNumberSourceType.Archive, "隣人X");
+	}
+
+	/// <summary>
+	/// Archive でタイトルを指定した場合に、明示的な巻番号が取得できることを確認します。
+	/// </summary>
+	[Fact]
+	public void Single_ArchiveWithTitleRinjinX_ParsedCorrectly()
+	{
+		AssertSingleWithTitle("Rinjin_X v02.rar", VolumeNumberSourceType.Archive, "隣人X", 2);
+	}
+
+	/// <summary>
+	/// Epub でタイトルを指定した場合の、タイトル由来の X の扱いを確認します。
+	/// </summary>
+	[Fact]
+	public void Unknown_EpubWithTitleRinjinX_TitleTokenExcluded()
+	{
+		AssertUnknownWithTitle("Rinjin_X.epub", VolumeNumberSourceType.Epub, "隣人X");
+	}
+
+	/// <summary>
+	/// Epub でタイトルを指定した場合に、巻番号が取得できることを確認します。
+	/// </summary>
+	[Fact]
+	public void Single_EpubWithTitleRinjinX_ParsedCorrectly()
+	{
+		AssertSingleWithTitle("Rinjin_X 02.epub", VolumeNumberSourceType.Epub, "隣人X", 2);
+	}
+
+	/// <summary>
+	/// タイトル未指定・null・空文字の場合は、タイトルを考慮せずに巻番号解析が継続されることを確認します。
+	/// 区切りありのローマ数字として X が 10 巻と判定されます。
+	/// </summary>
+	[Theory]
+	[InlineData(null)]
+	[InlineData("")]
+	public void Single_FolderWithoutUsableTitle_RomanNumeralStillParsed(string? title)
+	{
+		AssertSingleWithTitle("Rinjin_X", VolumeNumberSourceType.Folder, title, 10);
+		AssertSingleWithTitle("DLRAW.APP_Rinjin_X_02w", VolumeNumberSourceType.Folder, title, 2);
+	}
+
+	/// <summary>
+	/// タイトルを引数に指定しない呼び出しでも、従来どおり巻番号解析が継続されることを確認します。
+	/// </summary>
+	[Fact]
+	public void Single_FolderWithoutTitleArgument_RomanNumeralStillParsed()
+	{
+		AssertSingle("Rinjin_X", VolumeNumberSourceType.Folder, 10);
+	}
+
+	/// <summary>
+	/// タイトルの ASCII 英数字が素材名から特定できない場合も、巻番号解析が継続されることを確認します。
+	/// </summary>
+	[Fact]
+	public void Single_FolderWithTitleNotFoundInMaterialName_ParsedCorrectly()
+	{
+		AssertSingleWithTitle("Title_02w", VolumeNumberSourceType.Folder, "隣人X", 2);
+	}
+
+	/// <summary>
+	/// 英単語の一部や複数桁の数字の一部が、タイトル由来として除外されないことを確認します。
+	/// </summary>
+	[Fact]
+	public void Single_FolderWithTitleTokenInsideLongerRun_NotExcluded()
+	{
+		AssertSingleWithTitle("Xavier 02", VolumeNumberSourceType.Folder, "隣人X", 2);
+		AssertSingleWithTitle("Title 12", VolumeNumberSourceType.Folder, "3月のライオン2", 12);
+	}
+
+	#endregion
 }

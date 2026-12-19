@@ -56,7 +56,7 @@ public class MaterialFolderScanner : FolderScannerBase
     protected override MangaSeries ParseToSeries(FileSystemInfo info)
     {
         var series = FileSystemNameHelper.ParseAsMaterial(info.Name, this.titleSeparatorChars);
-        var estimate = this.ownedVolumeEstimator.Estimate(info.FullName);
+        var estimate = this.ownedVolumeEstimator.Estimate(info.FullName, series.Title);
         series.OwnedMaxVolume = estimate.OwnedMaxVolume;
         series.MaterialFolderCreatedAt = info.CreationTime;
         series.Sources.Add(new MangaSource

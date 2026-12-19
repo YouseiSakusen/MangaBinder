@@ -14,8 +14,9 @@ public class OwnedVolumeEstimator
     /// 素材情報（名前と種別）の一覧から手持ちの最大巻数を推定します。
     /// </summary>
     /// <param name="materials">素材情報の一覧（名前と種別）。</param>
+    /// <param name="title">作品タイトル。巻番号解析時にタイトル由来の ASCII 英数字を考慮します。省略可能です。</param>
     /// <returns>推定結果。推定できない場合は <see cref="OwnedVolumeEstimateResult.OwnedMaxVolume"/> が 0。</returns>
-    public OwnedVolumeEstimateResult Estimate(IEnumerable<(string Name, VolumeNumberSourceType SourceType)> materials)
+    public OwnedVolumeEstimateResult Estimate(IEnumerable<(string Name, VolumeNumberSourceType SourceType)> materials, string? title = null)
     {
         var materialsList = materials.ToList();
         var allCandidates = new List<OwnedVolumeEstimateCandidate>();
@@ -24,7 +25,7 @@ public class OwnedVolumeEstimator
         // 各素材ごとに VolumeNumberHelper で解析
         foreach (var (name, sourceType) in materialsList)
         {
-            var parseResult = VolumeNumberHelper.Parse(name, sourceType);
+            var parseResult = VolumeNumberHelper.Parse(name, sourceType, title);
 
             // Single または Range の場合のみ候補とする
             int? volume = null;
@@ -67,8 +68,9 @@ public class OwnedVolumeEstimator
     /// ファイルシステム上の種別から VolumeNumberSourceType を判定して Estimate に渡します。
     /// </summary>
     /// <param name="seriesFolderPath">作品フォルダのフルパス。</param>
+    /// <param name="title">作品タイトル。巻番号解析時にタイトル由来の ASCII 英数字を考慮します。省略可能です。</param>
     /// <returns>推定結果。推定できない場合は <see cref="OwnedVolumeEstimateResult.OwnedMaxVolume"/> が 0。</returns>
-    public OwnedVolumeEstimateResult Estimate(string seriesFolderPath)
+    public OwnedVolumeEstimateResult Estimate(string seriesFolderPath, string? title = null)
     {
         var dir = new DirectoryInfo(seriesFolderPath);
         if (!dir.Exists)
@@ -102,7 +104,7 @@ public class OwnedVolumeEstimator
             materials.Add((entry.Name, sourceType));
         }
 
-        return this.Estimate(materials);
+        return this.Estimate(materials, title);
     }
 
     /// <summary>

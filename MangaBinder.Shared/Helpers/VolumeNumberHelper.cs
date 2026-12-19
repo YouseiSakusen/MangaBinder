@@ -14,8 +14,12 @@ public static partial class VolumeNumberHelper
 	/// </summary>
 	/// <param name="materialName">解析対象の素材名。</param>
 	/// <param name="sourceType">解析元の種別。</param>
+	/// <param name="title">
+	/// 作品タイトル。指定した場合、タイトルに含まれる ASCII 英数字と判定できる素材名の部分を、
+	/// 弱い巻番号パターンおよびローマ数字パターンの解析対象から除外します。null または空の場合は考慮しません。
+	/// </param>
 	/// <returns>解析結果。</returns>
-	public static VolumeNumberParseResult Parse(string materialName, VolumeNumberSourceType sourceType)
+	public static VolumeNumberParseResult Parse(string materialName, VolumeNumberSourceType sourceType, string? title = null)
 	{
 		if (string.IsNullOrWhiteSpace(materialName))
 		{
@@ -52,16 +56,119 @@ public static partial class VolumeNumberHelper
 			return singleResult;
 		}
 
+		// タイトル由来の ASCII 英数字を、曖昧な巻番号解析の対象から除外
+		var withoutTitleTokens = excludeTitleAsciiTokens(withoutDates, title);
+
 		// 5. SourceType別の弱いパターンを評価
-		var weakResult = tryParseWeakPattern(withoutDates, sourceType);
+		var weakResult = tryParseWeakPattern(withoutTitleTokens, sourceType);
 		if (weakResult != null)
 		{
 			return weakResult;
 		}
 
-		// 6. パターンに該当しなかった
+		// 6. ローマ数字パターンを評価
+		var romanResult = tryParseRomanNumeral(withoutTitleTokens);
+		if (romanResult != null)
+		{
+			return romanResult;
+		}
+
+		// 7. パターンに該当しなかった
 		return new VolumeNumberParseResult { Kind = VolumeNumberParseKind.Unknown };
 	}
+
+	/// <summary>
+	/// 作品タイトルに含まれる ASCII 英数字と判定できる素材名の部分を、同じ長さの空白に置き換えます。
+	/// タイトル内の各 ASCII 英数字の連続部分を 1 候補とし、素材名の先頭側から、
+	/// 候補ごとに 1 箇所だけ置き換えます。ASCII 英字の大文字・小文字は区別しません。
+	/// 置き換えた部分は空白になるため、前後の文字や数字が連結されることはありません。
+	/// </summary>
+	/// <param name="normalized">FormKC 正規化済みの素材名。</param>
+	/// <param name="title">作品タイトル。</param>
+	/// <returns>タイトル由来の部分を空白に置き換えた素材名。該当がない場合は元の文字列。</returns>
+	private static string excludeTitleAsciiTokens(string normalized, string? title)
+	{
+		if (string.IsNullOrWhiteSpace(title))
+		{
+			return normalized;
+		}
+
+		// 長い候補を先に割り当て、短い候補が長い候補の一部を先取りしないようにする
+		var tokens = RegexAsciiAlphanumeric().Matches(title.Normalize(NormalizationForm.FormKC))
+			.Select(m => m.Value)
+			.OrderByDescending(t => t.Length)
+			.ToList();
+
+		var claimedRanges = new List<(int Start, int End)>();
+		foreach (var token in tokens)
+		{
+			var start = findTitleTokenOccurrence(normalized, token, claimedRanges);
+			if (start >= 0)
+			{
+				claimedRanges.Add((start, start + token.Length));
+			}
+		}
+
+		if (claimedRanges.Count == 0)
+		{
+			return normalized;
+		}
+
+		var builder = new StringBuilder(normalized);
+		foreach (var (start, end) in claimedRanges)
+		{
+			for (var i = start; i < end; i++)
+			{
+				builder[i] = ' ';
+			}
+		}
+
+		return builder.ToString();
+	}
+
+	/// <summary>
+	/// 素材名の中から、タイトル由来の候補と判定できる最初の出現位置を取得します。
+	/// 既に他の候補に割り当て済みの範囲と重なる出現は対象外です。
+	/// 候補の前後に同じ種類（英字同士または数字同士）の ASCII 文字が続く場合は、
+	/// 英単語や複数桁の数字の一部とみなして対象外とします。
+	/// </summary>
+	/// <param name="normalized">FormKC 正規化済みの素材名。</param>
+	/// <param name="token">タイトル由来の ASCII 英数字の候補。</param>
+	/// <param name="claimedRanges">割り当て済みの範囲（開始位置と終了位置）。</param>
+	/// <returns>出現位置。見つからない場合は -1。</returns>
+	private static int findTitleTokenOccurrence(string normalized, string token, List<(int Start, int End)> claimedRanges)
+	{
+		var searchFrom = 0;
+		while (searchFrom <= normalized.Length - token.Length)
+		{
+			var index = normalized.IndexOf(token, searchFrom, StringComparison.OrdinalIgnoreCase);
+			if (index < 0)
+			{
+				return -1;
+			}
+
+			var end = index + token.Length;
+			var isBoundaryValid =
+				(index == 0 || !isSameAsciiKind(normalized[index - 1], token[0])) &&
+				(end == normalized.Length || !isSameAsciiKind(normalized[end], token[^1]));
+			var isOverlapped = claimedRanges.Any(r => index < r.End && r.Start < end);
+
+			if (isBoundaryValid && !isOverlapped)
+			{
+				return index;
+			}
+
+			searchFrom = index + 1;
+		}
+
+		return -1;
+	}
+
+	/// <summary>
+	/// 2 つの文字が、ともに ASCII 英字、またはともに ASCII 数字であるかを判定します。
+	/// </summary>
+	private static bool isSameAsciiKind(char a, char b)
+		=> (char.IsAsciiLetter(a) && char.IsAsciiLetter(b)) || (char.IsAsciiDigit(a) && char.IsAsciiDigit(b));
 
 	/// <summary>
 	/// 「巻ではない」表現を判定します。
@@ -247,6 +354,15 @@ public static partial class VolumeNumberHelper
 			}
 		}
 
+		return null;
+	}
+
+	/// <summary>
+	/// ローマ数字パターンを解析します。
+	/// 区切りありのパターンを先に評価し、次にタイトル直結のパターンを評価します。
+	/// </summary>
+	private static VolumeNumberParseResult? tryParseRomanNumeral(string normalized)
+	{
 		// ローマ数字パターン：I～XV（区切りあり）
 		var romanMatch = RegexRomanNumeral().Match(normalized);
 		if (romanMatch.Success)
@@ -800,6 +916,12 @@ public static partial class VolumeNumberHelper
 		};
 
 	// ---- 正規表現パターン ----
+
+	/// <summary>
+	/// ASCII 英数字の連続部分。作品タイトルからタイトル由来の候補を取得するために使用します。
+	/// </summary>
+	[GeneratedRegex(@"[A-Za-z0-9]+")]
+	private static partial Regex RegexAsciiAlphanumeric();
 
 	/// <summary>
 	/// 先頭に連続する数字だけを囲んだ括弧表記：[123] / 【123】 / (123) / （123）。

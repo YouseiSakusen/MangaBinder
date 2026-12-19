@@ -516,7 +516,8 @@ public class VolumeSelectionManager
 		try
 		{
 			var sourceType = this.DetermineVolumeNumberSourceType(material);
-			var parseResult = VolumeNumberHelper.Parse(material.Name, sourceType);
+			var seriesTitle = this.bindingStore.BindingTarget.Value?.Series.Title;
+			var parseResult = VolumeNumberHelper.Parse(material.Name, sourceType, seriesTitle);
 
 			// 単巻として明確に解析できた場合のみ巻番号を設定
 			if (parseResult.Kind == VolumeNumberParseKind.Single && parseResult.SingleVolume.HasValue)
@@ -534,7 +535,7 @@ public class VolumeSelectionManager
 
 				for (var i = segments.Length - 2; i >= 0; i--)
 				{
-					var ancestorResult = VolumeNumberHelper.Parse(segments[i], sourceType);
+					var ancestorResult = VolumeNumberHelper.Parse(segments[i], sourceType, seriesTitle);
 					if (ancestorResult.Kind == VolumeNumberParseKind.Single && ancestorResult.SingleVolume.HasValue)
 					{
 						newVolume.VolumeNumber.Value = ancestorResult.SingleVolume.Value;

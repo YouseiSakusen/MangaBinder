@@ -562,7 +562,7 @@ public sealed class MangaSeriesManager
 			.Select(m => (m.Name, this.getVolumeNumberSourceType(m.ItemType)))
 			.ToList();
 
-		var result = this.ownedVolumeEstimator.Estimate(materials);
+		var result = this.ownedVolumeEstimator.Estimate(materials, this.getEditTarget().Title);
 		return this.editorStore.SetEstimatedOwnedMaxVolume(result.OwnedMaxVolume);
 	}
 
